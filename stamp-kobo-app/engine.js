@@ -53,7 +53,7 @@ function drawWord(g, it, t, font, ge) {
   const X = ge?.tx || '', tc = ge?.tc || '#b5432f', ink = it.color || '#2b2724', each = f => { for (const [i, a] of all.entries()) { const [c, x, y, rot, zz] = a, q = X === 'pop' ? zz * (i % 2 ? .9 : 1.12) : zz; g.save(); g.translate(x, y); g.rotate(X === 'pop' ? rot * 1.8 : rot); g.scale(q, q); f(c, i); g.restore(); } }, stroke = (col, w, dx = 0, dy = 0) => each(c => { g.strokeStyle = col; g.lineWidth = w; g.strokeText(c, dx, dy); }), thin = c => { if (THIN[font]) { g.lineWidth = THIN[font]; g.strokeText(c, 0, 0); } };
   const bar = (li, ex, y0, h, col, r) => { const w = W[li].reduce((a, b) => a + b, 0) * size / 48 / 1 + ex * 2, y = base + li * size * .98; g.fillStyle = col; g.beginPath(); g.roundRect(-w / 2, y + y0, w, h, r); g.fill(); };
   if (X === 'label') { L.forEach((_, i) => bar(i, 14, -size * .92, size * 1.2, '#fff', 13)); L.forEach((_, i) => bar(i, 10, -size * .92 + 4, size * 1.2 - 8, tc, 10)); }
-  else { if (X === 'mark') L.forEach((_, i) => bar(i, 11, -size * .62, size * .84, '#fff', 8)); if (X === 'edge') { stroke('#fff', 19); stroke(tc, 14); } if (X === 'white') { stroke('#fff', 17); stroke(tc, 11); } else stroke('#fff', X === 'shade' ? 12 : 10); if (X === 'mark') { L.forEach((_, i) => bar(i, 7, -size * .5, size * .6, ge.bc?.[0] || '#f7dc8a', 6)); stroke('#fff', 5); } if (X === 'shade') { stroke('#fff', 12, 3.4, 3.4); each(c => { g.fillStyle = g.strokeStyle = tc; g.save(); g.translate(3, 3); g.fillText(c, 0, 0); thin(c); g.restore(); }); } }
+  else { if (ge) L.forEach((_, i) => bar(i, -size * .34, -size * .66, size * .56, '#fff', size * .16)); /* 文字のすき間から、後ろの枠の線が見えて「すーき」のように読めるのを防ぐ */ if (X === 'mark') L.forEach((_, i) => bar(i, 11, -size * .62, size * .84, '#fff', 8)); if (X === 'edge') { stroke('#fff', 19); stroke(tc, 14); } if (X === 'white') { stroke('#fff', 17); stroke(tc, 11); } else stroke('#fff', X === 'shade' ? 12 : 10); if (X === 'mark') { L.forEach((_, i) => bar(i, 7, -size * .5, size * .6, ge.bc?.[0] || '#f7dc8a', 6)); stroke('#fff', 5); } if (X === 'shade') { stroke('#fff', 12, 3.4, 3.4); each(c => { g.fillStyle = g.strokeStyle = tc; g.save(); g.translate(3, 3); g.fillText(c, 0, 0); thin(c); g.restore(); }); } }
   each((c, i) => { g.fillStyle = g.strokeStyle = X === 'label' || X === 'white' ? '#fff' : X === 'two' && i % 2 ? tc : ink; thin(c); g.fillText(c, 0, 0); });
   g.restore();
 }
@@ -129,10 +129,11 @@ function zip(files) { // 無圧縮ZIP
   const d = join(dir); return join([...parts, d, le([0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [d.length, 4], [off, 4], [0, 2])]);
 }
 const width = s => [...(s || '')].reduce((n, c) => n + (c.codePointAt(0) < 0x2000 ? 1 : 2), 0);
+// 申請文の気になるところ。画像の保存は止めずに、知らせるだけにする
+const textNote = s => { const long1 = [['title_ja', 40, 'タイトル'], ['title_en', 40, '英語のタイトル'], ['desc_ja', 160, '説明'], ['desc_en', 160, '英語の説明'], ['copyright', 50, 'コピーライト']].filter(([f, l]) => width(s[f]) > l).map(x => x[2]); return [s.copyright ? '' : 'コピーライトがまだ空です。「申請文」で名前を入れてください。', long1.length ? `${long1.join('、')}が長すぎます。申請するときに短くしてください。` : ''].filter(Boolean).join(' '); };
 async function exportZip(set, frames, tick = () => {}) {
   const k = KIND[set.kind], files = [], bad = [];
   if (!k.counts.includes(set.items.length)) bad.push(`${set.items.length}個では申請できません`);
-  for (const [f, l] of [['title_ja', 40], ['title_en', 40], ['desc_ja', 160], ['desc_en', 160], ['copyright', 50]]) if (!set[f] || width(set[f]) > l) bad.push(`${f}の文字数(上限${l})`);
   if (bad.length) throw new Error('直す必要があります: ' + bad.join('、'));
   for (let i = 0; i < frames.length; i++) { files.push([String(i + 1).padStart(k.digits, '0') + '.png', encode(frames[i], k.kb)]); tick(i + 1); await new Promise(r => setTimeout(r)); }
   const top = frames[set.face || 0]; files.push(['tab.png', encode([fitTo(top[0], 96, 74, 2)], 1000)]);
