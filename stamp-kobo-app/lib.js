@@ -395,9 +395,12 @@ function BACK(i) { const cs = GE.bc || ['#f7e3c8'], c = cs[i % cs.length], c2 = 
     bubble: () => paint([[-92, 0], [0, -14], [92, 0], [98, 64], [86, 122], [30, 134], [14, 160], [-2, 135], [-86, 122], [-98, 64]], c, { ...q, seed: 309 }), brushy: () => [8, 34, 60, 86, 112].map((y, k) => brush([[-86 + 12 * rnd(k + i), y], [0, y - 5], [86 - 12 * rnd(k + i + 9), y - 2]], { w: 25, color: T(k % 2 ? c2 : c), seed: 310 + k, taper: false, min: .8, wob: 3 })).join(''),
     scatter: () => Array.from({ length: 11 }, (_, k) => { const a = k / 11 * PI2 + .3 * rnd(k + i), r = 92 + 12 * rnd(k + i + 5), x = r * C(a), y = 62 + r * .84 * S(a); return k % 3 === 0 ? spark(x, y, 1, T(c)) : k % 3 === 1 ? oval(x, y, 6, 6, T(c)) : oval(x, y, 4, 4, T(c2)); }).join(''), petal: () => Array.from({ length: 9 }, (_, k) => `<g transform="rotate(${k * 40 + 10 * (i % 4)} 0 72)">` + fill([[0, 30], [24, 0], [16, -24], [0, -30], [-16, -24], [-24, 0]], T(k % 2 ? c2 : c)) + '</g>').join('') + oval(0, 72, 58, 56, T(c)) };
   return F[GE.bg] ? '<g>' + F[GE.bg]() + '</g>' : ''; }
+// 向き: u=顔の左右(-1〜1)、k=顔の上下(-1で見上げる)。1個ごとに engine.js が決める
+let CAM = {}, cn = 0;
 function chara(o = {}) {
   if (CFG.photo) { const { x = 0, y = 76, sx = 1, sy = 1, rot = 0, front = '' } = o, f = CFG.photo, k = Math.min(104 / f.w, 104 / f.h), w = f.w * k, h = f.h * k; return `<g transform="translate(${x} ${y}) rotate(${rot}) translate(0 50) scale(${sx} ${sy}) translate(0 -50)"><image href="${f.src}" x="${-w / 2}" y="${50 - h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/></g>`; }
   const { x = 0, y = 76, sx = 1, sy = 1, rot = 0, mouth: mo = 'smile', al = 0, ar = 0, front = '', back = '', hat = '', flip = CFG.flip ? -1 : 1, legs = 0, tail = 0 } = o;
+  const noU = SP.e === 'frog' || SP.n === 'trunk' || CFG.photo, U = noU ? 0 : o.u ?? CAM.u ?? 0, LK = noU ? 0 : o.k ?? CAM.k ?? 0, BK = o.b;
   let eye = o.eye || 'dot', mouth = mo, blush = o.blush ?? 1; if (H && A.cheek === 'none' && CFG.mood !== 'shy') blush = 0; const mood = CFG.mood;
   // 性格: ふだんの顔だけを変える。泣く・怒るなど気持ちがはっきりした顔はそのまま
   if (mood === 'cool' && eye === 'dot') eye = 'half'; if (mood === 'sleepy' && (eye === 'dot' || eye === 'star')) eye = 'droopy'; if (mood === 'fire' && eye === 'dot') eye = 'firm'; if (mood === 'kira' && eye === 'dot') eye = 'star';
@@ -410,13 +413,15 @@ function chara(o = {}) {
   if (!SP.nofoot && !['ghost', 'octo', 'cloud', 'star', 'mochi'].includes(B)) for (const s of [-1, 1]) g += H && A.stick ? line([[s * 14 + legs * 5, 44], [s * 15 + legs * 6, 54 - s * legs * 4], [s * 21 + legs * 6, 55 - s * legs * 4]], 4.6) : paint(ring(s * 17 + legs * 5, 47 - s * legs * 4, 11, 6.5, 8), SP.foot || KK.d, { seed: 41, shade: 0, lw: .85 });
   const behind = ['quill', 'mane', 'wool', 'shell', 'turtle', 'wings', 'bat', 'claw', 'elephant', 'gill', 'bug', 'mouse'].includes(SP.e), ear0 = pick(EAR, SP.e)(KK, SP.i), ear = GE.e && ear0 ? `<g transform="translate(0 -36) scale(${GE.e[0]} ${GE.e[1]}) translate(0 36)">${GE.fold && SP.e === 'rabbit' ? FOLD(KK, SP.i) : ear0}</g>` : ear0, wr = GE.wear && WEAR[GE.wear];
   const front1 = ['cap', 'dish', 'cream', 'cherry', 'curl', 'poodle', 'orange', 'calyx', 'bucket'].includes(SP.e);
-  if (!front1) g += ear;
+  if (!front1) g += BK ? pick(EAR, SP.e)(KK, KK.c) : U ? `<g transform="translate(${(-3 * U).toFixed(1)} 0)">${ear}</g>` : ear;
   const bel = SP.y && !SP.nobel ? oval(0, 34, 29, 23, T(SP.y)) : '';
-  g += paint(BODY[B] || BODY.round, COL, { seed: 5, gloss: 1, inner: (SP.k ? [].concat(SP.k).map(k => pick(MARK, k)({ ...KK, d: T(SP.kc || KK.d), m: T(KK.m) })).join('') : '') + bel + (wr ? wr() : '') });
+  g += paint(BODY[B] || BODY.round, COL, { seed: 5, gloss: 1, inner: (SP.k ? [].concat(SP.k).map(k => pick(MARK, k)({ ...KK, d: T(SP.kc || KK.d), m: T(KK.m) })).join('') : '') + (BK ? '' : bel) + (wr ? BK ? cloth(['stripe', 'sailor', 'overall', 'vest'].includes(GE.wear) && W2 !== '#fffdf8' ? W2 : W1) + hem() : U ? `<g transform="translate(${(6 * U).toFixed(1)} 0)">${wr()}</g>` : wr() : '') });
+  if (BK) { if (front1) g += ear; if (SP.t) g += `<g transform="translate(-34 6) rotate(${tail} 36 40)">${pick(TAIL, SP.t)(KK)}</g>`; }
+  const g0 = g; g = '';
   g += pick(FACE, SP.m)({ ...KK, m: T(KK.m), d: T(KK.d) });
   if (front1) g += ear;
   if (typeof EXTRA === 'function') g += EXTRA(KK);
-  for (const s of [-1, 1]) { const X = s * eX, ey = eyY, E = SP.e === 'frog' ? INK : ec;
+  const eye0 = eye; for (const s of [-1, 1]) { eye = eye0 === 'wink' ? (s < 0 ? 'happy' : 'dot') : eye0; const X = s * eX, ey = eyY, E = SP.e === 'frog' ? INK : ec;
     if (blush && H && A.cheek === 'hatch' && mood !== 'shy') g += [-3, 0, 3].map(q => line([[s * (ex + 12) + q + 1, dy + 11], [s * (ex + 12) + q - 1, dy + 17]], 2, PINK, 3 + q)).join('');
     else if (blush && H && A.cheek === 'dot' && mood !== 'shy') g += oval(s * (ex + 11), dy + 14, 3.4, 3.2, PINK);
     else if (blush) g += oval(s * (ex + 12), dy + 14, mood === 'shy' ? 10 : 7.4, mood === 'shy' ? 6.4 : 4.8, PINK) + (mood === 'shy' ? line([[s * (ex + 12) - 3, dy + 11], [s * (ex + 12) - 5, dy + 17]], 1.8, RED) + line([[s * (ex + 12) + 3, dy + 11], [s * (ex + 12) + 1, dy + 17]], 1.8, RED) : '');
@@ -459,11 +464,13 @@ function chara(o = {}) {
     if (mouth === 'wavy') g += line([[-9, my + 2], [-4, my - 2], [1, my + 2], [5, my - 2], [10, my + 2]], 3.4, mc);
     if (SP.teeth && (mouth === 'smile' || op)) g += [-6, 6].map(q => fill([[q - 2.6, my - 1], [q + 2.6, my - 1], [q, my + 4.5]], '#fff')).join('');
   }
-  const AC = ACC[CFG.acc]; if (AC) { if (typeof AC === 'function') g += `<g transform="translate(0 ${low + (dy > -6 && !['glasses', 'shades'].includes(CFG.acc) ? 5 : 0) + (['glasses', 'shades'].includes(CFG.acc) ? dy + 10 - low : 0)})">${AC()}</g>`; else if (!hat) g += `<g transform="translate(0 ${B === 'mochi' ? 12 : B === 'wide' ? 16 : 0})">${AC.f()}</g>`; }
+  const lens = ['glasses', 'shades'].includes(CFG.acc), turnF = x => U || LK ? `<g transform="translate(${(13 * U).toFixed(1)} ${(6 * LK).toFixed(1)}) scale(${(1 - .09 * Math.abs(U)).toFixed(3)} 1)">${x}</g>` : x;
+  if (BK) g = g0; else if (U || LK) { const id = 'fc' + (cn++) + '_' + (uid++); g = g0 + `<clipPath id="${id}"><path d="M${P(curve(BODY[B] || BODY.round, true))}Z"/></clipPath><g clip-path="url(#${id})">${turnF(g)}</g>`; } else g = g0 + g;
+  const AC = BK && lens ? null : ACC[CFG.acc], gA = g; if (AC) { g = ''; if (typeof AC === 'function') g += `<g transform="translate(0 ${low + (dy > -6 && !['glasses', 'shades'].includes(CFG.acc) ? 5 : 0) + (['glasses', 'shades'].includes(CFG.acc) ? dy + 10 - low : 0)})">${AC()}</g>`; else if (!hat) g += `<g transform="translate(0 ${B === 'mochi' ? 12 : B === 'wide' ? 16 : 0})">${AC.f()}</g>`;  g = gA + (lens ? turnF(g) : U ? `<g transform="translate(${(5 * U).toFixed(1)} 0)">${g}</g>` : g); }
   g += hat;
   const slv = wr && !['apron', 'vest', 'overall'].includes(GE.wear) ? (['stripe', 'sailor'].includes(GE.wear) ? W2 : GE.wear === 'suit' ? mix(W1, '#2b2f3a', .45) : W1) : wr && GE.wear !== 'apron' ? W2 : ''; const lim0 = SP.limb || (SP.y && SP.limbd ? KK.d : COL);
   const arm = (s, a) => `<g transform="translate(${s * (10 * Math.max(0, Math.min(1, (a - 35) / 60)) + (B === 'tall' ? -11 : B === 'star' ? -8 : 0))} ${low}) scale(${s} 1) rotate(${-a} 42 8)">` + (H && A.stick ? line([[39, 6], [48, 14], [51, 27]], 5, STY.own ? mix(T(COL), '#3b2418', STY.own) : INK, 6) + '</g>' : '') + (H && A.stick ? '' : paint([[36, 6], [44, 1], [52, 8], [55, 22], [49, 31], [40, 26]], slv || lim0, { seed: 43, shade: 0, lw: .85, inner: slv ? oval(50, 29, 9, 8, T(lim0)) : '' }) + '</g>');
-  g += arm(-1, al) + front + arm(1, ar);
+  g += arm(-1, al) + (BK ? '' : front) + arm(1, ar);
   return `<g transform="translate(${x} ${y}) rotate(${rot}) translate(0 50) scale(${sx * flip * (H ? A.bx : 1)} ${sy * (H ? A.by : 1)}) translate(0 -50)">${g}</g>`;
 }
 
@@ -493,7 +500,21 @@ const rays = (t, r, c) => Array.from({ length: 11 }, (_, i) => { const a = Math.
 
 // ---- ポーズ ----
 const q = t => .5 - .5 * Math.cos(PI2 * t), up = t => Math.abs(S(PI2 * t)), wv = (t, n = 1) => S(PI2 * n * t);
+// 顔のアップ: 丸い枠の中に、上半身を大きく描く
+function CLOSE(i, x) { const cs = GE.bc || ['#f7e3c8'], id = 'cz' + (uid++), pts = ring(0, 70, 88, 84, 16); return paint(pts, cs[(i + 1) % cs.length], { seed: 330, shade: 0, lw: .6 }) + `<clipPath id="${id}"><path d="M${P(curve(pts, true))}Z"/></clipPath><g clip-path="url(#${id})"><g transform="translate(0 76) scale(1.52) translate(0 -66)">${x}</g></g>`; }
+const shadow = (w = 40) => `<ellipse cx="0" cy="130" rx="${w}" ry="5" fill="${INK}" opacity=".16"/>`;
 const POSE = {
+  jump: t => shadow(30) + chara({ y: 56 - 12 * up(t), sx: .9, sy: .96, rot: 8 + 5 * wv(t), u: .7, eye: 'happy', mouth: 'open', al: 150, ar: 118, legs: 1.3 }) + [-34, 0, 34].map((x, i) => line([[x, 116 - 4 * (i % 2)], [x, 104]], 4.4, GOLD, 5 + i)).join('') + spark(-76, 30, 1) + spark(78, 40, .8, PINK),
+  roll: t => shadow(46) + at(4, 80, 1, chara({ y: 0, sx: .92, sy: .9, eye: 'happy', mouth: 'open', al: -30, ar: -30 }), 38 + 360 * t) + [0, 1, 2].map(i => line([[-66 - i * 8, 58 + i * 20], [-88 - i * 4, 60 + i * 20]], 4.4, '#8fa3b3', 5 + i)).join(''),
+  flip: t => at(0, 84, 1, chara({ y: 0, sx: .92, sy: .9, eye: 'wide', mouth: 'o', al: 60 + 10 * wv(t, 2), ar: 60 - 10 * wv(t, 2), blush: 0 }), 180 + 4 * wv(t)) + bang(72, 40, .9) + drop1(-72, 44 + 12 * t, 1),
+  back: t => chara({ b: 1, y: 82 + 1.5 * q(t), sx: .96, sy: .9 - .03 * q(t), al: -34, ar: -34, tail: 6 * wv(t) }) + [-14, 0, 14].map((x, i) => line([[x + 58, 20], [x + 58, 40 - Math.abs(x) * .5]], 3.6, '#8fa3b3', 5 + i)).join('') + steam(-62, 50, t, 1),
+  sidepeek: t => chara({ x: 26 - 5 * q(t), y: 78, sx: .94, sy: .94, rot: -10, u: -1, eye: 'dot', mouth: 'smile', al: 10, ar: 0 }) + paint([[38, -4], [92, -6], [94, 60], [92, 132], [38, 130], [36, 60]], '#d9b98c', { seed: 87, shade: 0, inner: [18, 58, 98].map(y => `<rect x="30" y="${y}" width="70" height="2.6" fill="#b08a58"/>`).join('') }) + paint(ring(38, 84, 8, 9, 8), COL, { seed: 88, shade: 0, lw: .8 }),
+  hug: t => chara({ y: 77, sx: .96 + .02 * wv(t), sy: .94, eye: 'close', mouth: 'smile', al: -40, ar: -40, front: paint([[-32, 12], [0, 8], [32, 12], [38, 30], [30, 50], [0, 53], [-30, 50], [-38, 30]], PINK, { seed: 98, shade: 0, inner: heart(0, 30, 1.1, WHITE) }) }) + heart(68, 34 - 6 * wv(t), .9, RED) + heart(-68, 42 + 6 * wv(t), .65, PINK),
+  hi: t => chara({ x: -6, y: 78 - 3 * up(t), sx: .94, sy: .94, rot: -6, u: .8, eye: 'happy', mouth: 'open', al: 52, ar: 142 + 16 * wv(t, 2) }) + [0, 1, 2].map(i => line([[62 + i * 8, 16 + i * 11], [72 + i * 7, 9 + i * 12]], 4.4, GOLD, 4 + i)).join(''),
+  stretch: t => chara({ y: 72, sx: .82, sy: 1.08 + .03 * wv(t), k: -1, eye: 'close', mouth: 'o', al: 160, ar: 160 }) + spark(-68, 40, .8) + spark(70, 52, .6, PINK),
+  melt: t => chara({ y: 98, sx: 1.28 + .03 * wv(t), sy: .5 - .02 * wv(t), eye: 'close', mouth: 'smile', al: 40, ar: 40 }) + heart(-58, 48 - 6 * wv(t), .7, PINK) + heart(60, 40 + 6 * wv(t), .9, RED) + steam(0, 50, t, 2),
+  wink: t => chara({ x: -2, y: 78, sx: .95, sy: .95, rot: 6 + 2 * wv(t), u: .6, eye: 'wink', mouth: 'open', al: 46, ar: 118 }) + spark(70, 30, 1.2) + spark(82, 50, .6, PINK),
+  mega: t => chara({ x: -14, y: 79, sx: .93, sy: .93, u: 1, eye: 'firm', mouth: 'open', al: 40, ar: 74 }) + at(48, 56, 1, paint([[-10, -7], [8, -13], [28, -22], [30, 0], [28, 22], [8, 13], [-10, 7]], RED, { seed: 99, shade: 0, lw: .8, inner: `<rect x="-14" y="-10" width="10" height="20" fill="${WHITE}"/>` }), -8 + 3 * wv(t, 2)) + [0, 1, 2].map(i => line([[84, 34 + i * 16], [97, 27 + i * 22]], 4.6, GOLD, 4 + i)).join(''),
   sun: t => fill(ring(0, 80, 57, 57), RED) + rays(t, 63, GOLD) + chara({ y: 84 - 2 * wv(t), sx: .8, sy: .8 + .04 * wv(t), eye: 'happy', mouth: 'open', al: 95 + 20 * wv(t), ar: 95 + 20 * wv(t) }),
   bow: t => { const b = Math.max(0, wv(t)); return chara({ y: 76 + 5 * b, sx: .98 + .05 * b, sy: .97 - .11 * b, rot: -7 * b, eye: 'close', al: -20, ar: -20 }) + heart(66, 34 - 9 * t, 1.05 + .2 * wv(t), RED) + heart(-68, 42 - 6 * wv(t), .72, PINK); },
   ok: t => chara({ y: 78 - 9 * up(t), sx: .94, sy: .92 + .05 * up(t), eye: 'happy', mouth: 'open', al: 140 + 10 * up(t), ar: 140 + 10 * up(t) }) + spark(-72, 30, .8 + .4 * up(t)) + spark(74, 46, 1.1 - .4 * up(t)),

@@ -12,7 +12,7 @@ const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width
 
 // ワーカーにはDOMもclaudeも無い。返ってくるのはSVGの文字列だけで、<img>として描くので中のスクリプトは動かない
 // セットごとの背景と、1個ごとのわずかな傾きを足す
-const dress = (s, it, i) => { const g = s.cfg?.g; if (!g || s.gen !== 2) return it.code; const [r, z] = it.tl || [0, 1]; return `return ${g.bg ? `BACK(${it.bi | 0}) + ` : ''}'<g transform="translate(0 126) rotate(${+r || 0}) scale(${+z || 1}) translate(0 -126)">' + (() => {${it.code}})() + '</g>';`; };
+const dress = (s, it, i) => { const g = s.cfg?.g; if (!g || s.gen !== 2) return it.code; const [r, z] = it.tl || [0, 1]; const m = it.cm || {}, n = v => +v || 0, inner = `'<g transform="translate(0 126) rotate(${n(r)}) scale(${n(z) || 1}) translate(0 -126)">' + (() => {${it.code}})() + '</g>'`; return `CAM = { u: ${n(m.u)}, k: ${n(m.k)} }; return ${g.bg ? `BACK(${it.bi | 0}) + ` : ''}${m.z ? `CLOSE(${it.bi | 0}, ${inner})` : inner};`; };
 async function runCode(chara, code, n) { // chara: 共通コード, code: 1個分の中身
   brushSrc ??= window.SRC?.brush ?? await (await fetch('brush.js')).text();
   const hasS = /\bconst\s+[^;]*\bS\s*=\s*Math\.sin/.test(chara);
@@ -47,13 +47,13 @@ function drawWord(g, it, t, font, ge) {
   g.font = `${size}px "${font}"`;
   const top = it.lay === 1, h = it.h || 0, jr = i => Math.sin((i + n + h) * 91.7 + 17.3) * 9871.31 % 1, base = top ? 13 - (L.length - 1) * size * .98 : L.length > 1 ? 126 + size * .82 : 166;
   L.forEach((l, li) => { let x = -W[li].reduce((a, b) => a + b, 0) * r / 2; const y = base + li * size * .98;
-    [...l].forEach((c, i) => { const p = P2 * (t - k * .1), m = it.move, dy = m === 'none' ? 0 : m === 'hop' ? -6 * Math.abs(s(p)) : m === 'droop' ? 2.5 * (1 - Math.cos(p)) / 2 : m === 'shake' ? 0 : -4.4 * Math.max(0, s(p)), dx = m === 'shake' ? 1.6 * s(P2 * 2 * t + k) : 0, rot = jr(k) * (h ? .085 : .05) + (m === 'shake' ? .04 * s(P2 * 2 * t + k * 2) : 0); all.push([c, x + W[li][i] * r / 2 + dx, y + dy + (h ? jr(k + 40) * 2.6 : 0), rot, h ? 1 + jr(k + 80) * .07 : 1]); x += W[li][i] * r; k++; }); });
+    [...l].forEach((c, i) => { const p = P2 * (t - k * .1), m = it.move, dy = m === 'none' || ge?.tx === 'mark' || ge?.tx === 'label' ? 0 : m === 'hop' ? -6 * Math.abs(s(p)) : m === 'droop' ? 2.5 * (1 - Math.cos(p)) / 2 : m === 'shake' ? 0 : -4.4 * Math.max(0, s(p)), dx = m === 'shake' ? 1.6 * s(P2 * 2 * t + k) : 0, rot = jr(k) * (h ? .085 : .05) + (m === 'shake' ? .04 * s(P2 * 2 * t + k * 2) : 0); all.push([c, x + W[li][i] * r / 2 + dx, y + dy + (h ? jr(k + 40) * 2.6 : 0), rot, h ? 1 + jr(k + 80) * .07 : 1]); x += W[li][i] * r; k++; }); });
   g.save(); if (it.lay === 2) { g.translate(0, base); g.rotate(-.085); g.translate(0, -base); }
   // 文字の飾り: セットごとに1種類
   const X = ge?.tx || '', tc = ge?.tc || '#b5432f', ink = it.color || '#2b2724', each = f => { for (const [i, a] of all.entries()) { const [c, x, y, rot, zz] = a, q = X === 'pop' ? zz * (i % 2 ? .9 : 1.12) : zz; g.save(); g.translate(x, y); g.rotate(X === 'pop' ? rot * 1.8 : rot); g.scale(q, q); f(c, i); g.restore(); } }, stroke = (col, w, dx = 0, dy = 0) => each(c => { g.strokeStyle = col; g.lineWidth = w; g.strokeText(c, dx, dy); }), thin = c => { if (THIN[font]) { g.lineWidth = THIN[font]; g.strokeText(c, 0, 0); } };
   const bar = (li, ex, y0, h, col, r) => { const w = W[li].reduce((a, b) => a + b, 0) * size / 48 / 1 + ex * 2, y = base + li * size * .98; g.fillStyle = col; g.beginPath(); g.roundRect(-w / 2, y + y0, w, h, r); g.fill(); };
   if (X === 'label') { L.forEach((_, i) => bar(i, 14, -size * .92, size * 1.2, '#fff', 13)); L.forEach((_, i) => bar(i, 10, -size * .92 + 4, size * 1.2 - 8, tc, 10)); }
-  else { if (X === 'mark') L.forEach((_, i) => bar(i, 9, -size * .4, size * .56, '#fff', 6)); if (X === 'edge') { stroke('#fff', 19); stroke(tc, 14); } if (X === 'white') { stroke('#fff', 17); stroke(tc, 11); } else stroke('#fff', X === 'shade' ? 12 : 10); if (X === 'mark') L.forEach((_, i) => bar(i, 5, -size * .3, size * .38, ge.bc?.[0] || '#f7dc8a', 5)); if (X === 'shade') { stroke('#fff', 12, 3.4, 3.4); each(c => { g.fillStyle = g.strokeStyle = tc; g.save(); g.translate(3, 3); g.fillText(c, 0, 0); thin(c); g.restore(); }); } }
+  else { if (X === 'mark') L.forEach((_, i) => bar(i, 11, -size * .62, size * .84, '#fff', 8)); if (X === 'edge') { stroke('#fff', 19); stroke(tc, 14); } if (X === 'white') { stroke('#fff', 17); stroke(tc, 11); } else stroke('#fff', X === 'shade' ? 12 : 10); if (X === 'mark') { L.forEach((_, i) => bar(i, 7, -size * .5, size * .6, ge.bc?.[0] || '#f7dc8a', 6)); stroke('#fff', 5); } if (X === 'shade') { stroke('#fff', 12, 3.4, 3.4); each(c => { g.fillStyle = g.strokeStyle = tc; g.save(); g.translate(3, 3); g.fillText(c, 0, 0); thin(c); g.restore(); }); } }
   each((c, i) => { g.fillStyle = g.strokeStyle = X === 'label' || X === 'white' ? '#fff' : X === 'two' && i % 2 ? tc : ink; thin(c); g.fillText(c, 0, 0); });
   g.restore();
 }
