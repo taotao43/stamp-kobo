@@ -1,8 +1,8 @@
 // 絵の部品集 v2: キャラ × 画風 × 色 × 性格 × 小物 × ポーズ。CFG={sp,st,v,mood,acc,flip,custom} を先頭に付けてワーカーで動かす。
-const hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const HX = /^#[0-9a-f]{6}$/i, hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const mix = (a, b, t) => { const x = hx(a), y = hx(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 const gray = c => { const [r, g, b] = hx(c), v = Math.round(.35 * r + .5 * g + .15 * b).toString(16).padStart(2, '0'); return '#' + v + v + v; };
-const V = CFG.v || 0;
+const V = CFG.v || 0, GE = CFG.g || {}; // GE: 1セットごとの作り分け(体形、耳、顔の配置、服、背景、色)
 // 手づくりモード: CFG.h(種)ごとに「描いた人」を1人決める。目、頬、口、線の途切れ、色の癖が、その人なりにそろう
 const H = CFG.h | 0, hr = k => rnd(H * 7.31 + k * 3.7), hp = (k, a) => a[Math.floor(hr(k) * a.length) % a.length];
 const A = H ? { eye: hp(1, ['tiny', 'bead', 'tall', 'dash', 'uneven', 'bead', 'tiny']), cheek: hp(2, ['none', 'hatch', 'none', 'soft', 'dot']), smile: hp(3, ['w', 'flat', 'curve', 'side', 'curve']), gap: hr(4) < .7, warp: 1.5 + 1.5 * hr(5), lw: .72 + .42 * hr(6), spread: .86 + .3 * hr(7), drop: 3.5 * hr(8) - 1, reg: [2.2 * hr(9) - 1.1, 2 * hr(10) - .7], sat: .62 + .28 * hr(11), tone: hp(12, ['#d8b98a', '#c9c2b0', '#e0a98a', '#b9c3b2', '#d9c6a0', '#c2b4bd']), mixT: .1 + .12 * hr(13), stick: hr(14) < .34 && !['paper', 'felt', 'clay', 'flat'].includes(CFG.st), bx: .92 + .15 * hr(15), by: .93 + .12 * hr(16) } : null;
@@ -31,8 +31,9 @@ const STYLE = {
   doodle: { ink: '#2d2a2a', w: 3, min: .9, wob: 2.2, m: 'line', tint: c => mix(c, '#ffffff', .72) },
 };
 function sat(c, k) { const x = hx(c), a = (x[0] + x[1] + x[2]) / 3; return '#' + x.map(v => Math.max(0, Math.min(255, Math.round(a + (v - a) * k))).toString(16).padStart(2, '0')).join(''); }
+function hue(c, dh, dl) { let [r, g, b] = hx(c).map(v => v / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, h = !d ? 0 : M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + dh + 360) % 360; l = Math.max(.08, Math.min(.97, l + dl)); const k = (1 - Math.abs(2 * l - 1)) * s, x = k * (1 - Math.abs(h / 60 % 2 - 1)), q = l - k / 2, a = [[k, x, 0], [x, k, 0], [0, k, x], [0, x, k], [x, 0, k], [k, 0, x]][Math.floor(h / 60) % 6]; return '#' + a.map(v => Math.round((v + q) * 255).toString(16).padStart(2, '0')).join(''); }
 const STY = STYLE[CFG.st] || STYLE.brush, T0 = STY.tint || (c => c), T = H ? c => T0(mix(sat(c, A.sat), A.tone, A.mixT)) : T0; if (H) STY.w *= A.lw;
-const INK = STY.ink, RED = T('#d2452a'), GOLD = T('#e8a92f'), BLUE = T('#3f78ad'), PINK = T('#ef9f98'), GREEN = T('#6f9a48'), WHITE = '#fffdf8', BROWN = T('#8a5a3a');
+const INK = STY.ink, PRP = [['#d2452a', '#e8a92f', '#3f78ad', '#ef9f98', '#6f9a48'], ['#e0705f', '#f0c25e', '#6fa3cf', '#f2b1b8', '#8fb86a'], ['#b63a3a', '#c98b2b', '#2f5f86', '#d98089', '#55803f'], ['#ea5a6e', '#f6bd3c', '#4fa9d8', '#f79cb6', '#66b58b'], ['#b8573a', '#cf9b4a', '#5b7f8f', '#dda08f', '#86915a']][GE.pr | 0] || [], [RED, GOLD, BLUE, PINK, GREEN] = PRP.map(T), WHITE = '#fffdf8', BROWN = T('#8a5a3a');
 let uid = 0;
 const box = p => { const X = p.map(q => q[0]), Y = p.map(q => q[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y); return { a, b, c, d, x: (a + b) / 2, y: (c + d) / 2, w: b - a, h: d - c }; };
 function paint(pts, col0, { seed = 1, lw = 1, shade = 1, gloss = 0, inner = '' } = {}) {
@@ -195,6 +196,7 @@ const MARK = {
   crescent: K => oval(0, 40, 26, 9, K.d),
   scale: K => [0, 1, 2].map(r => [-2, -1, 0, 1, 2].map(i => `<path d="M${i * 16 - 8 + (r % 2) * 8} ${26 + r * 9}q8 9 16 0" fill="none" stroke="${K.d}" stroke-width="2.4" opacity=".7"/>`).join('')).join(''),
 };
+const FOLD = (K, i) => paint([[-8, -38], [-8, -68], [-16, -84], [-26, -78], [-27, -56], [-28, -36]], K.c, { seed: 23, shade: 0, inner: oval(-17.5, -60, 5, 17, i || PINK, -5) }) + paint([[8, -38], [10, -62], [22, -72], [40, -62], [50, -42], [42, -36], [30, -48], [28, -36]], K.c, { seed: 24, shade: 0, inner: oval(37, -54, 9, 4, i || PINK, 48) });
 const TAIL = {
   thick: K => paint([[30, 32], [46, 34], [62, 24], [72, 12], [77, 18], [70, 36], [52, 49], [32, 48]], K.c, { seed: 22 }),
   bushy: K => paint([[34, 26], [52, 18], [70, 22], [77, 36], [66, 48], [44, 48], [32, 42]], K.c, { seed: 26, inner: oval(70, 34, 12, 20, K.d) }),
@@ -342,27 +344,57 @@ const SPS = {
 };
 EAR.flowerTop = () => at(0, -54, .9, [0, 1, 2, 3, 4].map(i => paint(ring(9 * S(i * PI2 / 5), -9 * C(i * PI2 / 5), 7, 7, 7), '#ef9f98', { seed: 60 + i, shade: 0, lw: .6 })).join('') + oval(0, 0, 5, 5, GOLD));
 
-const SP = CFG.custom || SPS[CFG.sp] || SPS.otter, COL = SP.c[V % SP.c.length], KK = { c: COL, d: SP.d || mix(COL, '#4a2f24', .3), b: SP.y || mix(COL, '#ffffff', .5), m: SP.mc || SP.y || mix(COL, '#ffffff', .6), f: SP.f };
+const SP = { ...(CFG.custom || SPS[CFG.sp] || SPS.otter) }; if (GE.b) SP.b = GE.b; if (GE.k && !SP.k) SP.k = GE.k; if (GE.c) { const f = c => hue(c, GE.c[0], GE.c[1]); SP.c = SP.c.map(f); for (const k of ['d', 'y', 'mc', 'kc']) if (HX.test(SP[k])) SP[k] = f(SP[k]); }
+const COL = SP.c[V % SP.c.length], KK = { c: COL, d: SP.d || mix(COL, '#4a2f24', .3), b: SP.y || mix(COL, '#ffffff', .5), m: SP.mc || SP.y || mix(COL, '#ffffff', .6), f: SP.f };
 const pick = (o, k) => typeof o[k] === 'function' ? o[k] : () => '';
 // 小物(いつも身につける物)。top: 頭にのる物は、ポーズの帽子と重なるときは描かない
 const ACC = {
-  scarf: () => paint([[-41, 17], [0, 25], [41, 17], [42, 28], [0, 36], [-42, 28]], '#d2452a', { seed: 84, shade: 0, lw: .8 }) + paint([[14, 29], [28, 28], [30, 48], [17, 49]], '#d2452a', { seed: 85, shade: 0, lw: .8 }),
-  bow: () => both(s => paint([[0, 25], [s * 15, 16], [s * 17, 34]], '#3f78ad', { seed: 86, shade: 0, lw: .75 })) + paint(ring(0, 25, 4.4, 4.8, 7), '#3f78ad', { seed: 87, shade: 0, lw: .7 }),
-  tie: () => paint([[-5, 20], [5, 20], [3, 26], [8, 42], [0, 48], [-8, 42], [-3, 26]], '#2f4f7c', { seed: 86, shade: 0, lw: .7 }),
+  scarf: () => paint([[-41, 17], [0, 25], [41, 17], [42, 28], [0, 36], [-42, 28]], (GE.a || '#d2452a'), { seed: 84, shade: 0, lw: .8 }) + paint([[14, 29], [28, 28], [30, 48], [17, 49]], (GE.a || '#d2452a'), { seed: 85, shade: 0, lw: .8 }),
+  bow: () => both(s => paint([[0, 25], [s * 15, 16], [s * 17, 34]], (GE.a || '#3f78ad'), { seed: 86, shade: 0, lw: .75 })) + paint(ring(0, 25, 4.4, 4.8, 7), (GE.a || '#3f78ad'), { seed: 87, shade: 0, lw: .7 }),
+  tie: () => paint([[-5, 20], [5, 20], [3, 26], [8, 42], [0, 48], [-8, 42], [-3, 26]], (GE.a || '#2f4f7c'), { seed: 86, shade: 0, lw: .7 }),
   bib: () => paint([[-26, 18], [0, 24], [26, 18], [22, 36], [0, 44], [-22, 36]], '#fff3d6', { seed: 86, shade: 0, lw: .75, inner: oval(0, 34, 5, 5, PINK) }),
   bell: () => brush([[-36, 20], [0, 28], [36, 20]], { w: 6.4, color: RED, taper: false, min: .9 }) + paint(ring(0, 31, 6.6, 6.6, 8), '#e8a92f', { seed: 87, shade: 0, lw: .7 }) + oval(0, 33, 1.6, 2.2, INK),
   glasses: () => both(s => `<circle cx="${s * 21}" cy="-9" r="13.5" fill="#fff" fill-opacity=".25" stroke="${INK}" stroke-width="3.6"/>`) + line([[-8, -10], [8, -10]], 3.6),
   shades: () => both(s => paint([[s * 6, -18], [s * 37, -18], [s * 34, -2], [s * 20, 2], [s * 9, -4]], '#2a2a33', { seed: 88, shade: 0, lw: .6, inner: oval(s * 16, -14, 5, 2, '#8fa0b8', -20) })) + line([[-8, -15], [8, -15]], 4),
-  ribbon: { top: 1, f: () => at(27, -40, 1, both(s => paint([[0, 0], [s * 16, -12], [s * 18, 9]], '#e8788c', { seed: 89, shade: 0, lw: .8 })) + paint(ring(0, 0, 5, 5.4, 7), '#e8788c', { seed: 90, shade: 0, lw: .75 }), 14) },
+  ribbon: { top: 1, f: () => at(27, -40, 1, both(s => paint([[0, 0], [s * 16, -12], [s * 18, 9]], (GE.a || '#e8788c'), { seed: 89, shade: 0, lw: .8 })) + paint(ring(0, 0, 5, 5.4, 7), (GE.a || '#e8788c'), { seed: 90, shade: 0, lw: .75 }), 14) },
   flower: { top: 1, f: () => at(-27, -37, .9, [0, 1, 2, 3, 4].map(i => oval(9 * S(i * PI2 / 5), -9 * C(i * PI2 / 5), 7, 7, PINK)).join('') + oval(0, 0, 5, 5, GOLD)) },
   crown: { top: 1, f: () => paint([[-20, -40], [-23, -62], [-10, -52], [0, -67], [10, -52], [23, -62], [20, -40]], '#e8a92f', { seed: 91, shade: 0, inner: oval(0, -46, 3.6, 3.6, RED) }) },
-  beret: { top: 1, f: () => paint([[-36, -36], [-34, -52], [-8, -62], [24, -56], [36, -42], [20, -36], [0, -40]], '#b8433a', { seed: 92 }) + line([[-4, -61], [-2, -68]], 4.4) },
+  beret: { top: 1, f: () => paint([[-36, -36], [-34, -52], [-8, -62], [24, -56], [36, -42], [20, -36], [0, -40]], (GE.a || '#b8433a'), { seed: 92 }) + line([[-4, -61], [-2, -68]], 4.4) },
   straw: { top: 1, f: () => paint([[-54, -34], [-24, -44], [-22, -62], [0, -66], [22, -62], [24, -44], [54, -34], [20, -28], [0, -32], [-20, -28]], '#e9cf8a', { seed: 93, inner: `<path d="M-30 -46H30" stroke="#d2452a" stroke-width="6"/>` }) },
-  beanie: { top: 1, f: () => paint([[-37, -30], [-34, -54], [0, -66], [34, -54], [37, -30], [0, -38]], '#4b78b0', { seed: 94, shade: 0 }) + brush([[-38, -31], [0, -40], [38, -31]], { w: 11, color: INK, taper: false, min: .95 }) + brush([[-37, -31.5], [0, -40], [37, -31.5]], { w: 6.4, color: WHITE, taper: false, min: .95 }) + paint(ring(0, -68, 8, 8, 8), '#fffdf8', { seed: 95, shade: 0, lw: .75 }) },
-  phones: { top: 1, f: () => brush([[-47, -16], [-36, -44], [0, -55], [36, -44], [47, -16]], { w: 7, color: INK, taper: false, min: .95 }) + both(s => paint(ring(s * 47, -10, 9, 13, 9), '#d2452a', { seed: 96, shade: 0, lw: .8 })) },
-  cap: { top: 1, f: () => paint([[-34, -34], [-32, -54], [0, -64], [32, -54], [34, -34], [0, -42]], '#d2452a', { seed: 97, shade: 0 }) + paint([[-6, -40], [34, -36], [58, -28], [40, -24], [0, -32]], '#a83420', { seed: 98, shade: 0, lw: .8 }) },
+  beanie: { top: 1, f: () => paint([[-37, -30], [-34, -54], [0, -66], [34, -54], [37, -30], [0, -38]], (GE.a || '#4b78b0'), { seed: 94, shade: 0 }) + brush([[-38, -31], [0, -40], [38, -31]], { w: 11, color: INK, taper: false, min: .95 }) + brush([[-37, -31.5], [0, -40], [37, -31.5]], { w: 6.4, color: WHITE, taper: false, min: .95 }) + paint(ring(0, -68, 8, 8, 8), '#fffdf8', { seed: 95, shade: 0, lw: .75 }) },
+  phones: { top: 1, f: () => brush([[-47, -16], [-36, -44], [0, -55], [36, -44], [47, -16]], { w: 7, color: INK, taper: false, min: .95 }) + both(s => paint(ring(s * 47, -10, 9, 13, 9), (GE.a || '#d2452a'), { seed: 96, shade: 0, lw: .8 })) },
+  cap: { top: 1, f: () => paint([[-34, -34], [-32, -54], [0, -64], [32, -54], [34, -34], [0, -42]], (GE.a || '#d2452a'), { seed: 97, shade: 0 }) + paint([[-6, -40], [34, -36], [58, -28], [40, -24], [0, -32]], (GE.a ? mix(GE.a, '#2b1a14', .22) : '#a83420'), { seed: 98, shade: 0, lw: .8 }) },
   leaf: { top: 1, f: () => paint([[-2, -40], [-20, -54], [-14, -68], [6, -64], [10, -48]], '#7fa64a', { seed: 99, shade: 0, inner: line([[-1, -42], [-6, -62]], 2.4, '#4d6b35') }) },
 };
+// 服: 体の形で切り抜いて重ねる。W1が地の色、W2が柄や縁の色
+const W1 = GE.w?.[0] || '#d2452a', W2 = GE.w?.[1] || '#fffdf8';
+const WY = Math.max(20, (SP.b === 'mochi' || SP.b === 'wide' ? 24 : 20)), cloth = (c, y = WY) => `<path d="M-72 ${y - 5}Q0 ${y + 7} 72 ${y - 5}V64H-72Z" fill="${T(c)}"/>`, hem = (y = WY, w = 2.6, c = INK) => line([[-56, y - 3], [-28, y + 1], [0, y + 2], [28, y + 1], [56, y - 3]], w, c, 211), rows = (c, h = 4.4) => [6, 14, 22].map(q => `<path d="M-72 ${WY + q - 5}Q0 ${WY + q + 7} 72 ${WY + q - 5}" fill="none" stroke="${T(c)}" stroke-width="${h}"/>`).join(''), vee = (c, w = 13, d = 15) => `<path d="M${-w} ${WY - 3}L0 ${WY + d}L${w} ${WY - 3}Z" fill="${T(c)}"/>`;
+const WEAR = {
+  tee: () => cloth(W1) + hem(WY + 3, 3.4, T(W2)) + hem(), stripe: () => cloth(W2) + rows(W1) + hem(),
+  polka: () => cloth(W1) + [-38, -23, -8, 8, 23, 38].map((x, i) => oval(x, WY + (i % 2 ? 9 : 18), 3, 3, T(W2))).join('') + hem(),
+  check: () => cloth(W1) + `<g opacity=".55" stroke="${T(W2)}" stroke-width="5">` + [-40, -20, 0, 20, 40].map(x => `<path d="M${x} 10V60"/>`).join('') + `<path d="M-60 ${WY + 8}H60M-60 ${WY + 19}H60"/></g>` + hem(),
+  overall: () => cloth(W2, WY - 2) + cloth(W1, WY + 11) + `<path d="M-15 ${WY + 5}H15V60H-15Z" fill="${T(W1)}"/>` + both(s => line([[s * 13, WY + 7], [s * 24, WY - 6]], 5, T(W1)) + oval(s * 12, WY + 8, 2.4, 2.4, T('#e8a92f'))) + line([[-15, WY + 5], [15, WY + 5]], 2.4) + hem(WY - 2),
+  hoodie: () => cloth(W1) + `<path d="M-72 ${WY - 8}Q0 ${WY + 16} 72 ${WY - 8}V${WY - 14}H-72Z" fill="${T(mix(W1, '#ffffff', .28))}"/>` + both(s => line([[s * 6, WY + 4], [s * 7, WY + 15]], 2.6, T(W2))) + line([[-14, WY + 19], [0, WY + 17], [14, WY + 19]], 2.6) + hem(WY + 4),
+  sailor: () => cloth(W2) + `<path d="M-60 ${WY - 8}H60L30 ${WY + 6}L0 ${WY + 14}L-30 ${WY + 6}Z" fill="${T(W1)}"/>` + line([[-34, WY + 1], [0, WY + 10], [34, WY + 1]], 2, T(W2)) + both(s => fill([[0, WY + 12], [s * 12, WY + 8], [s * 10, WY + 19]], T('#d2452a'))),
+  kimono: () => cloth(W1) + `<path d="M-60 ${WY + 14}H60V${WY + 24}H-60Z" fill="${T(W2)}"/>` + line([[-18, WY - 3], [0, WY + 8], [8, WY + 14]], 4.6, T(W2)) + line([[18, WY - 3], [0, WY + 8], [-4, WY + 12]], 4.6, T(W2)) + [-34, 34].map(x => oval(x, WY + 7, 3, 3, T(W2))).join('') + line([[-52, WY + 14], [52, WY + 14]], 2),
+  apron: () => paint([[-24, WY - 1], [24, WY - 1], [29, 52], [-29, 52]], W1, { seed: 212, shade: 0, lw: .7 }) + line([[-60, WY + 8], [-26, WY + 9]], 3, T(W1)) + line([[60, WY + 8], [26, WY + 9]], 3, T(W1)) + `<path d="M-10 ${WY + 11}H10V${WY + 20}H-10Z" fill="${T(W2)}"/>`,
+  vest: () => cloth(W2) + `<path d="M-72 0H-20L-3 ${WY + 26}V64H-72ZM72 0H20L3 ${WY + 26}V64H72Z" fill="${T(W1)}"/>` + both(s => line([[s * 19, WY - 4], [s * 3, WY + 24]], 2.4)) + [9, 17].map(y => oval(0, WY + y, 1.8, 1.8, INK)).join(''),
+  heart: () => cloth(W1) + `<path transform="translate(0 ${WY + 14}) scale(.85)" d="M0 10C-16 -1 -11 -12 -4 -10C-1 -9 0 -6 0 -5C0 -6 1 -9 4 -10C11 -12 16 -1 0 10Z" fill="${T(W2)}"/>` + hem(),
+  star: () => cloth(W1) + `<path transform="translate(0 ${WY + 14})" d="M0 -10L3 -3L10 -3L4.600 1.600L6.600 9L0 4.800L-6.600 9L-4.600 1.600L-10 -3L-3 -3Z" fill="${T(W2)}"/>` + hem(),
+  rain: () => cloth(W1) + line([[0, WY], [0, 50]], 2.4) + [8, 17].map(y => oval(5, WY + y, 2.2, 2.2, T(W2))).join('') + hem(WY + 1, 6, T(mix(W1, '#ffffff', .4))) + hem(WY + 4, 2),
+  knit: () => cloth(W1) + [-40, -30, -20, -10, 0, 10, 20, 30, 40].map(x => line([[x - 5, WY + 8], [x, WY + 13], [x + 5, WY + 8]], 2.6, T(W2))).join('') + hem(WY + 19, 3, T(W2)) + hem(WY, 5, T(mix(W1, '#ffffff', .25))) + hem(WY + 3, 2),
+  suit: () => cloth('#fffdf8') + `<path d="M-72 0H-22L0 ${WY + 20}V64H-72ZM72 0H22L0 ${WY + 20}V64H72Z" fill="${T(mix(W1, '#2b2f3a', .45))}"/>` + fill([[-3, WY], [3, WY], [4, WY + 13], [0, WY + 18], [-4, WY + 13]], T(W2 === '#fffdf8' ? '#b5432f' : W2)) + both(s => line([[s * 21, WY - 4], [0, WY + 19]], 2.4)),
+  happi: () => cloth(W1) + vee(mix(COL, '#ffffff', .4), 11, 20) + both(s => line([[s * 13, WY - 4], [s * 2, WY + 28]], 5, T(W2))) + both(s => oval(s * 32, WY + 14, 6, 6, T(W2)) + oval(s * 32, WY + 14, 3, 3, T(W1))),
+};
+// 後ろの飾り: セットの中で形をそろえ、色は1個ごとに順に変える
+function BACK(i) { const cs = GE.bc || ['#f7e3c8'], c = cs[i % cs.length], c2 = cs[(i + 1) % cs.length], q = { shade: 0, lw: .55 };
+  const F = { disc: () => paint(ring(0, 72, 92, 88, 18), c, { ...q, seed: 301 }), ringed: () => paint(ring(0, 72, 94, 90, 18), c2, { ...q, seed: 301 }) + paint(ring(0, 72, 80, 76, 18), c, { ...q, seed: 302, lw: .35 }),
+    blob: () => paint([[-84, 40], [-52, -4], [4, -16], [62, -6], [96, 42], [82, 104], [36, 140], [-34, 134], [-90, 100]], c, { ...q, seed: 303 + i }), card: () => `<g transform="rotate(${i % 2 ? 4 : -4} 0 70)">` + paint([[-86, -12], [0, -14], [86, -12], [88, 66], [86, 146], [0, 148], [-86, 146], [-88, 66]], c, { ...q, seed: 304, inner: `<rect x="-90" y="116" width="180" height="40" fill="${T(c2)}"/>` }) + '</g>',
+    stripes: () => paint(ring(0, 72, 94, 88, 18), c, { ...q, seed: 305, inner: [-80, -48, -16, 16, 48, 80].map(x => `<path d="M${x - 40} 180L${x + 40} -40" stroke="${T(c2)}" stroke-width="13"/>`).join('') }), dots: () => paint([[-88, 0], [0, -10], [88, 0], [94, 70], [86, 140], [0, 148], [-86, 140], [-94, 70]], c, { ...q, seed: 306, inner: Array.from({ length: 30 }, (_, k) => `<circle cx="${-90 + (k % 6) * 36 + (Math.floor(k / 6) % 2) * 18}" cy="${2 + Math.floor(k / 6) * 34}" r="6" fill="${T(c2)}"/>`).join('') }),
+    sun: () => `<g>` + Array.from({ length: 14 }, (_, k) => `<path transform="translate(0 72) rotate(${k * 360 / 14 + 6 * (i % 3)})" d="M-9 -78L0 -108L9 -78Z" fill="${T(c2)}"/>`).join('') + '</g>' + paint(ring(0, 72, 78, 76, 18), c, { ...q, seed: 307 }), cloud: () => paint([[-60, 128], [-96, 104], [-88, 66], [-62, 58], [-56, 16], [-14, -6], [22, 6], [54, 4], [74, 40], [100, 68], [92, 112], [58, 130], [0, 134]], c, { ...q, seed: 308 }),
+    bubble: () => paint([[-92, 0], [0, -14], [92, 0], [98, 64], [86, 122], [30, 134], [14, 160], [-2, 135], [-86, 122], [-98, 64]], c, { ...q, seed: 309 }), brushy: () => [8, 34, 60, 86, 112].map((y, k) => brush([[-86 + 12 * rnd(k + i), y], [0, y - 5], [86 - 12 * rnd(k + i + 9), y - 2]], { w: 25, color: T(k % 2 ? c2 : c), seed: 310 + k, taper: false, min: .8, wob: 3 })).join(''),
+    scatter: () => Array.from({ length: 11 }, (_, k) => { const a = k / 11 * PI2 + .3 * rnd(k + i), r = 92 + 12 * rnd(k + i + 5), x = r * C(a), y = 62 + r * .84 * S(a); return k % 3 === 0 ? spark(x, y, 1, T(c)) : k % 3 === 1 ? oval(x, y, 6, 6, T(c)) : oval(x, y, 4, 4, T(c2)); }).join(''), petal: () => Array.from({ length: 9 }, (_, k) => `<g transform="rotate(${k * 40 + 10 * (i % 4)} 0 72)">` + fill([[0, 30], [24, 0], [16, -24], [0, -30], [-16, -24], [-24, 0]], T(k % 2 ? c2 : c)) + '</g>').join('') + oval(0, 72, 58, 56, T(c)) };
+  return F[GE.bg] ? '<g>' + F[GE.bg]() + '</g>' : ''; }
 function chara(o = {}) {
   if (CFG.photo) { const { x = 0, y = 76, sx = 1, sy = 1, rot = 0, front = '' } = o, f = CFG.photo, k = Math.min(104 / f.w, 104 / f.h), w = f.w * k, h = f.h * k; return `<g transform="translate(${x} ${y}) rotate(${rot}) translate(0 50) scale(${sx} ${sy}) translate(0 -50)"><image href="${f.src}" x="${-w / 2}" y="${50 - h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/></g>`; }
   const { x = 0, y = 76, sx = 1, sy = 1, rot = 0, mouth: mo = 'smile', al = 0, ar = 0, front = '', back = '', hat = '', flip = CFG.flip ? -1 : 1, legs = 0, tail = 0 } = o;
@@ -371,16 +403,16 @@ function chara(o = {}) {
   if (mood === 'cool' && eye === 'dot') eye = 'half'; if (mood === 'sleepy' && (eye === 'dot' || eye === 'star')) eye = 'droopy'; if (mood === 'fire' && eye === 'dot') eye = 'firm'; if (mood === 'kira' && eye === 'dot') eye = 'star';
   if (H && eye === 'star' && mood !== 'kira') eye = 'dot'; const weep = H && eye === 'cry'; if (weep) eye = hr(17) < .5 ? 'close' : 'worry';
   if (mood === 'poker') { if (['dot', 'happy', 'star', 'close'].includes(eye)) eye = 'tiny'; if (['smile', 'open'].includes(mouth)) mouth = 'flat'; } if (mood === 'cool' && mouth === 'open' && eye !== 'happy') mouth = 'flat'; if (mood === 'imp' && mouth === 'smile') mouth = 'fang';
-  const B = SP.b || 'round', low = B === 'mochi' || B === 'wide' ? 8 : 0, dy = SP.ey ?? { mochi: 0, wide: 4, octo: -8, star: -2, tall: -14, trap: -4, cloud: 0, drop: 4, tri: 4, heart: -10 }[B] ?? -10, ex = (SP.ex ?? { mochi: 23, tall: 16, tri: 18, star: 17, wide: 22 }[B] ?? 21) * (H && !['panda', 'tanuki', 'sloth'].includes(SP.m) ? A.spread : 1), ec = SP.ec || INK, dk = SP.ec ? '#2b1d16' : INK;
+  const B = SP.b || 'round', low = B === 'mochi' || B === 'wide' ? 8 : 0, dy0 = SP.ey ?? { mochi: 0, wide: 4, octo: -8, star: -2, tall: -14, trap: -4, cloud: 0, drop: 4, tri: 4, heart: -10 }[B] ?? -10, fix = ['panda', 'tanuki', 'sloth', 'red', 'monkey'].includes(SP.m), dy = dy0 + (fix ? 0 : GE.f?.[1] || 0), ex = (fix ? 1 : GE.f?.[0] || 1) * (SP.ex ?? { mochi: 23, tall: 16, tri: 18, star: 17, wide: 22 }[B] ?? 21) * (H && !['panda', 'tanuki', 'sloth'].includes(SP.m) ? A.spread : 1), ec = SP.ec || INK, dk = SP.ec ? '#2b1d16' : INK;
   const eyY = SP.e === 'frog' ? -38 : dy, eX = SP.e === 'frog' ? 24 : ex;
   let g = back;
   if (SP.t) g += `<g transform="rotate(${tail} 36 40)">${pick(TAIL, SP.t)(KK)}</g>`;
   if (!SP.nofoot && !['ghost', 'octo', 'cloud', 'star', 'mochi'].includes(B)) for (const s of [-1, 1]) g += H && A.stick ? line([[s * 14 + legs * 5, 44], [s * 15 + legs * 6, 54 - s * legs * 4], [s * 21 + legs * 6, 55 - s * legs * 4]], 4.6) : paint(ring(s * 17 + legs * 5, 47 - s * legs * 4, 11, 6.5, 8), SP.foot || KK.d, { seed: 41, shade: 0, lw: .85 });
-  const behind = ['quill', 'mane', 'wool', 'shell', 'turtle', 'wings', 'bat', 'claw', 'elephant', 'gill', 'bug', 'mouse'].includes(SP.e), ear = pick(EAR, SP.e)(KK, SP.i);
+  const behind = ['quill', 'mane', 'wool', 'shell', 'turtle', 'wings', 'bat', 'claw', 'elephant', 'gill', 'bug', 'mouse'].includes(SP.e), ear0 = pick(EAR, SP.e)(KK, SP.i), ear = GE.e && ear0 ? `<g transform="translate(0 -36) scale(${GE.e[0]} ${GE.e[1]}) translate(0 36)">${GE.fold && SP.e === 'rabbit' ? FOLD(KK, SP.i) : ear0}</g>` : ear0, wr = GE.wear && WEAR[GE.wear];
   const front1 = ['cap', 'dish', 'cream', 'cherry', 'curl', 'poodle', 'orange', 'calyx', 'bucket'].includes(SP.e);
   if (!front1) g += ear;
   const bel = SP.y && !SP.nobel ? oval(0, 34, 29, 23, T(SP.y)) : '';
-  g += paint(BODY[B] || BODY.round, COL, { seed: 5, gloss: 1, inner: (SP.k ? [].concat(SP.k).map(k => pick(MARK, k)({ ...KK, d: T(SP.kc || KK.d), m: T(KK.m) })).join('') : '') + bel });
+  g += paint(BODY[B] || BODY.round, COL, { seed: 5, gloss: 1, inner: (SP.k ? [].concat(SP.k).map(k => pick(MARK, k)({ ...KK, d: T(SP.kc || KK.d), m: T(KK.m) })).join('') : '') + bel + (wr ? wr() : '') });
   g += pick(FACE, SP.m)({ ...KK, m: T(KK.m), d: T(KK.d) });
   if (front1) g += ear;
   if (typeof EXTRA === 'function') g += EXTRA(KK);
@@ -388,7 +420,10 @@ function chara(o = {}) {
     if (blush && H && A.cheek === 'hatch' && mood !== 'shy') g += [-3, 0, 3].map(q => line([[s * (ex + 12) + q + 1, dy + 11], [s * (ex + 12) + q - 1, dy + 17]], 2, PINK, 3 + q)).join('');
     else if (blush && H && A.cheek === 'dot' && mood !== 'shy') g += oval(s * (ex + 11), dy + 14, 3.4, 3.2, PINK);
     else if (blush) g += oval(s * (ex + 12), dy + 14, mood === 'shy' ? 10 : 7.4, mood === 'shy' ? 6.4 : 4.8, PINK) + (mood === 'shy' ? line([[s * (ex + 12) - 3, dy + 11], [s * (ex + 12) - 5, dy + 17]], 1.8, RED) + line([[s * (ex + 12) + 3, dy + 11], [s * (ex + 12) + 1, dy + 17]], 1.8, RED) : '');
-    if (H && ['dot', 'firm', 'worry'].includes(eye)) { const e = A.eye, k = e === 'uneven' ? (s < 0 ? 1 : .74) : 1, E2 = SP.ec && !SP.eyeC ? SP.ec : dk, lite = SP.ec && ['blackcat', 'bat', 'crow', 'orca', 'ladybug', 'hachi', 'blacksheep', 'eggplant'].includes(CFG.sp) ? SP.ec : dk; g += e === 'dash' ? line([[X, ey - 6], [X + .6, ey + 5]], 5.4, lite) : `<ellipse cx="${X}" cy="${ey + (e === 'uneven' ? s : 0)}" rx="${(e === 'tiny' ? 3.3 : e === 'tall' ? 3.2 : 4.6) * k}" ry="${(e === 'tiny' ? 3.6 : e === 'tall' ? 6.8 : 5.2) * k}" fill="${lite}"/>`; }
+    const ge = eye === 'dot' && !SP.ec && GE.eye;
+    if (ge) { if (ge === 'big') g += oval(X, ey, 7.6, 9, dk) + oval(X + 2.4, ey - 3.4, 3, 3.2, '#fff') + oval(X - 2.4, ey + 3.4, 1.5, 1.5, '#fff'); if (ge === 'ring') g += oval(X, ey, 8.6, 9, INK) + oval(X, ey, 6.4, 6.8, '#fff') + oval(X + s * -1.4, ey + 1, 3.6, 4, INK); if (ge === 'lash') g += oval(X, ey, 5, 6.4, dk) + oval(X + 1.6, ey - 2.2, 1.8, 1.8, '#fff') + line([[X + s * 3, ey - 5], [X + s * 9, ey - 9]], 2.6, dk) + line([[X + s * 5, ey - 1.500], [X + s * 11, ey - 3]], 2.6, dk); if (ge === 'arc') g += line([[X - 6, ey + 1], [X, ey - 4], [X + 6, ey + 1]], 4.4, dk); if (ge === 'lid') g += oval(X, ey + 1, 5.6, 5.8, dk) + oval(X + 1.800, ey, 1.8, 1.8, '#fff') + line([[X - 8, ey - 3.500], [X, ey - 6], [X + 8, ey - 3.500]], 3.4, dk); if (ge === 'seed') g += `<g transform="rotate(${s * 18} ${X} ${ey})">` + oval(X, ey, 3.6, 7, dk) + '</g>'; }
+    if (GE.brow && ['dot', 'happy'].includes(eye) && !SP.ec) g += GE.brow === 1 ? oval(X + s, ey - 15, 4.4, 2.6, T(mix(KK.d, '#3a2a20', .3))) : line([[X - 5, ey - 14 - s], [X + 5, ey - 14 + s]], 3, dk);
+    if (ge) ; else if (H && ['dot', 'firm', 'worry'].includes(eye)) { const e = A.eye, k = e === 'uneven' ? (s < 0 ? 1 : .74) : 1, E2 = SP.ec && !SP.eyeC ? SP.ec : dk, lite = SP.ec && ['blackcat', 'bat', 'crow', 'orca', 'ladybug', 'hachi', 'blacksheep', 'eggplant'].includes(CFG.sp) ? SP.ec : dk; g += e === 'dash' ? line([[X, ey - 6], [X + .6, ey + 5]], 5.4, lite) : `<ellipse cx="${X}" cy="${ey + (e === 'uneven' ? s : 0)}" rx="${(e === 'tiny' ? 3.3 : e === 'tall' ? 3.2 : 4.6) * k}" ry="${(e === 'tiny' ? 3.6 : e === 'tall' ? 6.8 : 5.2) * k}" fill="${lite}"/>`; }
     else if (eye === 'dot' || eye === 'firm') g += oval(X, ey, 5.6, 6.6, dk) + oval(X + 1.8, ey - 2.4, 2.1, 2.1, '#fff');
     if (eye === 'tiny') g += oval(X, ey, 3.8, 4.2, SP.ec ? '#2b1d16' : INK);
     if (eye === 'half') g += `<path d="M${X - 8} ${ey - 1}a8 8.5 0 0 0 16 0Z" fill="${dk}"/>` + oval(X + 2, ey + 1.8, 1.8, 1.6, '#fff') + line([[X - 10, ey - 1.6], [X + 10, ey - 1.6]], 4.2, E);
@@ -426,8 +461,8 @@ function chara(o = {}) {
   }
   const AC = ACC[CFG.acc]; if (AC) { if (typeof AC === 'function') g += `<g transform="translate(0 ${low + (dy > -6 && !['glasses', 'shades'].includes(CFG.acc) ? 5 : 0) + (['glasses', 'shades'].includes(CFG.acc) ? dy + 10 - low : 0)})">${AC()}</g>`; else if (!hat) g += `<g transform="translate(0 ${B === 'mochi' ? 12 : B === 'wide' ? 16 : 0})">${AC.f()}</g>`; }
   g += hat;
-  const lim = SP.limb || (SP.y && SP.limbd ? KK.d : COL);
-  const arm = (s, a) => `<g transform="translate(${s * (10 * Math.max(0, Math.min(1, (a - 35) / 60)) + (B === 'tall' ? -11 : B === 'star' ? -8 : 0))} ${low}) scale(${s} 1) rotate(${-a} 42 8)">` + (H && A.stick ? line([[39, 6], [48, 14], [51, 27]], 5, STY.own ? mix(T(COL), '#3b2418', STY.own) : INK, 6) + '</g>' : '') + (H && A.stick ? '' : paint([[36, 6], [44, 1], [52, 8], [55, 22], [49, 31], [40, 26]], lim, { seed: 43, shade: 0, lw: .85 }) + '</g>');
+  const slv = wr && !['apron', 'vest', 'overall'].includes(GE.wear) ? (['stripe', 'sailor'].includes(GE.wear) ? W2 : GE.wear === 'suit' ? mix(W1, '#2b2f3a', .45) : W1) : wr && GE.wear !== 'apron' ? W2 : ''; const lim0 = SP.limb || (SP.y && SP.limbd ? KK.d : COL);
+  const arm = (s, a) => `<g transform="translate(${s * (10 * Math.max(0, Math.min(1, (a - 35) / 60)) + (B === 'tall' ? -11 : B === 'star' ? -8 : 0))} ${low}) scale(${s} 1) rotate(${-a} 42 8)">` + (H && A.stick ? line([[39, 6], [48, 14], [51, 27]], 5, STY.own ? mix(T(COL), '#3b2418', STY.own) : INK, 6) + '</g>' : '') + (H && A.stick ? '' : paint([[36, 6], [44, 1], [52, 8], [55, 22], [49, 31], [40, 26]], slv || lim0, { seed: 43, shade: 0, lw: .85, inner: slv ? oval(50, 29, 9, 8, T(lim0)) : '' }) + '</g>');
   g += arm(-1, al) + front + arm(1, ar);
   return `<g transform="translate(${x} ${y}) rotate(${rot}) translate(0 50) scale(${sx * flip * (H ? A.bx : 1)} ${sy * (H ? A.by : 1)}) translate(0 -50)">${g}</g>`;
 }

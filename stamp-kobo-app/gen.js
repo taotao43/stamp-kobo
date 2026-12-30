@@ -190,32 +190,129 @@ const pickOne = a => a[Math.floor(Math.random() * a.length)], shuffle = a => a.m
 const long = kind => KIND[kind].max > 4;
 let libSrc; async function lib() { return libSrc ??= window.SRC?.lib ?? await (await fetch('lib.js')).text(); }
 function item(pose, kind, word, color) { const p = POSES[pose] || POSES.ok; return { pose: POSES[pose] ? pose : 'ok', word: word ?? pickOne(p[long(kind) ? 2 : 1].split('/')), color: color || TEXTC[p[3]], move: p[4], code: `return POSE.${POSES[pose] ? pose : 'ok'}(t);` }; }
+// 同じ意味の別の言い方と、合うポーズ。「先頭の言葉|長い言い方|短い言い方|ポーズ」
+const VARY = {}; for (const l of `了解|了解です！,りょうかい！,了解っ！,はい、了解です|了解,りょ,りょーかい|salute,yes,ok
+OK|OK！,オッケー！,OKだよ！,おっけーです|OK,おけ,おっけー|ok,yes,salute
+ありがとう|ありがとう！,ありがと〜！,ありがとうね,ありがとうございます|ありがとう,ありがと,サンキュー|bow,love,flower
+おつかれ|おつかれさま！,今日もおつかれ！,おつかれ〜！,お疲れさまでした|おつかれ,お疲れ,おつ！|tea,beer,clap
+よろしく|よろしくお願いします,よろしくね！,よろしく〜！,どうぞよろしく|よろしく,よろ！|please,bow,salute
+いいね|いいね！,すごくいい！,それいいね！,いい感じ！|いいね,いいじゃん,ナイス|clap,point,ok
+ごめん|ごめんね,ごめん〜！,ほんとにごめん,ごめんなさい|ごめん,ごめんね,すまん|sorry,dogeza
+おはよう|おはよう,おはよ〜！,おはようございます,朝だよ〜|おはよう,おはよ,朝だよ|sun,bye,yay
+おやすみ|おやすみ,おやすみ〜,おやすみなさい,いい夢みてね|おやすみ,ねるね,すやぁ|night,sleepy
+好き|好き,だいすき！,好きだなぁ,すきすき！|好き,だいすき,すき|love,shy
+お願い|お願い！,お願いします！,たのむ〜！,おねが〜い！|お願い,たのむ,頼んだ|please,bow
+ははは|ははは,笑っちゃう,おもしろすぎ！,おなかいたい笑|ははは,ウケる,笑|laugh
+がんばれ|頑張って！,ファイト！,がんばれ〜！,いけるいける！|がんばれ,ファイト,いける|fight,cheer
+悲しい|悲しい…,しょんぼり…,かなしいよ〜,泣いちゃう|悲しい,ぐすん,泣いた|cry
+承知|承知しました,承知です！,かしこまりました,うけたまわりました|承知,承知です|salute,bow
+こんにちは|こんにちは,こんにちは〜！,やっほー！,どうもどうも|こんにちは,やっほー,どうも|bye,yes
+うれしい|うれしい！,うれしすぎる！,やったー！,わーい！|うれしい,わーい,やった|yay,music,love
+びっくり|びっくり！,えぇっ！？,びっくりした〜,うそでしょ！？|びっくり,えっ！,うそ！|shock
+すごい|すごい！,すごすぎる！,天才では？,やるね〜！|すごい,天才,やるね|clap,yay
+おめでとう|おめでとう！,おめでと〜！,おめでとうございます,お祝いだ！|おめでとう,おめ！,祝|cake,gift,yay
+はい|はい！,は〜い！,はいっ！,はい、喜んで！|はい,はーい,はいっ|yes,salute
+待って|ちょっと待って,ちょい待ち！,待って待って！,少し待っててね|待って,まって,少々|wait,shock
+今行く|今から行くね,いま向かってる！,すぐ行く！,今出たよ！|今行く,すぐ行く,出たよ|run,trip
+帰ります|もうすぐ帰ります,今から帰るね,帰るよ〜！,帰り道です|帰ります,帰るね|home,run
+着いた|着いたよ,とうちゃく！,着きました！,もう着いてるよ|着いた,到着|flag,yes
+いま何|いま何してる？,ひましてる？,今いい？,どこにいる？|いま何,ひま？,どこ？|what,peek,phone
+お大事に|お大事にね,お大事に…,無理しないでね,ゆっくり治してね|お大事に,無理せず|flower,tea
+ゆっくり|ゆっくり休んでね,ちゃんと寝てね,のんびりしてね,休もう休もう|ゆっくり,休んで|night,tea,bath
+なるほど|なるほど,なるほどね！,そういうことか,たしかに！|なるほど,たしかに|light,point
+だいじょうぶ|大丈夫だよ,だいじょうぶ！,大丈夫です,平気平気！|大丈夫,平気|ok,yes
+えへ|ちょっと照れる,てれるなぁ,えへへ…,ほめすぎだよ|えへ,てれる|shy
+うーん|うーん…,どうしよう…,悩むなぁ…,考えさせて|うーん,悩む|think
+まじ？|まじで？,ほんとに？,え、まじ？,本当ですか？|まじ？,ほんと？|shock,what
+助かる|助かります！,助かる〜！,助かったよ！,神対応！|助かる,神！|bow,clap,yay
+確認中|確認します,確認中です,見てみますね,調べてみるね|確認中,確認|pc,think
+たのしみ|楽しみ！,楽しみだな〜,わくわく！,待ちきれない！|たのしみ,わくわく|music,yay
+いただきます|いただきます,ごはんだ〜！,おいしそう！,もぐもぐ中|いただき！,もぐもぐ|meal
+おかえり|おかえり,おかえり〜！,おかえりなさい,待ってたよ！|おかえり|welcome,tea
+ただいま|ただいま,ただいま〜！,帰ったよ！,家に着いたよ|ただいま,帰宅|home,flag
+またね|またね,またね〜！,またあした！,またあそぼ！|またね,ばいばい,また！|bye
+行ってきます|行ってきます,いってきま〜す,出かけてくるね,しゅっぱつ！|出発,行くね|trip,run
+わかった|わかった！,わかったよ！,わかりました,うん、わかった|わかった,うん！|yes,light,ok
+それな|それな,ほんとそれ！,わかる〜！,それそれ！|それな,わかる|point,clap
+無理|ちょっと無理かも,むりです…,今日はむり〜,きびしいかも|無理,むり…|no,dogeza
+だるい|だるい…,なにもしたくない,動けません…,だる〜ん|だるい,だる…|lie,sleepy
+眠い|眠い…,ねむすぎる…,まぶたが重い…,もう寝そう…|眠い,うとうと|sleepy,night
+おなかすいた|おなかすいた,はらぺこです…,何か食べたい,ごはんまだ？|はらぺこ,空腹|meal,please
+ありがと|いつもありがとう,ほんとに感謝！,感謝してるよ,ありがとう大好き|感謝！,ありがとね|love,flower,gift
+すみません|すみません！,すみません…,申し訳ないです,失礼しました|すみません,失礼|dogeza,sorry
+感謝|感謝です,感謝いたします,感謝しかない！,圧倒的感謝！|感謝,感謝です|bow,gift
+笑|笑った,爆笑,わらった〜,笑いとまらん|笑,爆笑,草|laugh
+最高|最高！,最高すぎる！,さいこ〜！,今日も最高！|最高,神回|yay,cheer,music
+むっ|むっ…,ぷんぷん！,むぅ…,ちょっと怒ってる|むっ,ぷんぷん|angry
+お風呂|お風呂入ってくる,ふろタイム,お風呂いってきます,ほかほか〜|お風呂,ほかほか|bath
+電話|電話していい？,電話するね,あとで電話する,電話ちょうだい|電話,もしもし|phone
+遅れる|少し遅れます,ちょっと遅れる！,遅れそう…,急いでます！|遅れる,いそげ|wait,run
+見てる|見てるよ,じーっ…,ちらっ,返事まってる|見てる,じーっ,ちらっ|peek
+いいよ|いいよ！,いいよ〜！,もちろん！,ぜんぜんOK！|いいよ,もちろん|ok,yes
+どうぞ|どうぞどうぞ,はい、どうぞ！,これあげる,よかったら|どうぞ,あげる|gift,flower
+ひと休み|ひと休み,ちょっと休憩,お茶にしよ,まったり中|ひと休み,休憩|tea,bath,floatie
+寒い|寒すぎる,さむ〜い！,こごえる…,ぶるぶる…|寒い,ぶるぶる|cold
+乾杯|乾杯！,かんぱ〜い！,飲もう飲もう！,おつかれ乾杯！|乾杯,飲も！|beer
+お先|お先に失礼します,お先に〜！,先に帰るね,お先です|お先,お先に|bye,home
+さすが|さすがです！,さすが〜！,やっぱりすごい,お見事！|さすが,お見事|clap,cheer
+応援|応援してるよ,応援してます！,味方だよ！,きみならできる|応援,味方だよ|cheer,fight`.split('\n')) { const [k, a, b, p] = l.split('|'); VARY[k] = { l: a.split(','), s: b.split(','), p: p.split(',') }; }
+// 重みつきの並べ替え。重いものほど前に来やすいが、毎回ちがう順になる
+const lot = (a, w) => a.map((x, i) => [Math.pow(Math.random(), 1 / Math.max(.02, w(x, i))), x]).sort((p, q) => q[0] - p[0]).map(x => x[1]);
+const bareW = w => String(w || '').replace(/[！!。…、〜ー？?]+$/, '');
+const sameKind = (s, sp) => (s.bs || s.sp) === sp || (SPECIES[sp] && String(s.character || '').includes(SPECIES[sp][0]));
+const usedWords = (past, sp) => { const u = {}; past.filter(s => sameKind(s, sp)).slice(0, 4).forEach((s, i) => { for (const x of s.items || []) { const b = bareW(x.word); u[b] = (u[b] || 0) + 1 / (i + 1); } }); return u; };
+// 指定のないところを、同じキャラの過去の作品と重ならないように決める。keepは指定された項目
+const PLAIN = ['d', 'd', 'd', 'friend', 'thanks', 'cheer', 'keigo', 'lazy', 'care', 'sorry'];
+const rnd01 = seed => { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+// 1セットの作り分け。同じ言葉から作っても、体形・耳・顔・服・背景・文字・色の組み合わせが毎回変わる
+const SCHEMES = [['#c9523a', '#fff3dc', ['#f9dfc0', '#f3c7a6', '#fbeecb'], '#a63b28'], ['#4f7fa8', '#fffdf6', ['#d9e8f3', '#bcd6e8', '#f4ead2'], '#2f5f86'], ['#6f9468', '#fdf6e0', ['#dfead0', '#c6dab4', '#f6ecc4'], '#3f6a3a'], ['#e0a53a', '#fffaf0', ['#fbecbd', '#f7dc92', '#f3e6d3'], '#8f5c14'], ['#8d74ad', '#fff8ec', ['#e6dcf0', '#d3c3e6', '#f7e6d8'], '#5f4688'], ['#d98098', '#fffaf4', ['#fbdfe4', '#f6c9d2', '#fdf0dc'], '#a83e5a'], ['#3f8f8a', '#fff6e2', ['#cfe8e2', '#aed8d2', '#fbe9c8'], '#23645f'], ['#39465e', '#f4d06a', ['#d8dde8', '#f6e3a8', '#c3cbdb'], '#2f3f63'], ['#8a5f45', '#fbe6c4', ['#ecdac4', '#dcc1a2', '#f7edd9'], '#6a412a'], ['#e07b4a', '#e8f1ea', ['#fcdcc6', '#cfe5da', '#f9ecc9'], '#b1481c'], ['#55606a', '#ffffff', ['#e4e6e8', '#ced3d8', '#f1ece2'], '#3b444d'], ['#b5405a', '#dcebf5', ['#f7d3d6', '#d5e6f2', '#fbf0dd'], '#8f2540'], ['#5b8fc9', '#ffe08a', ['#d6e6f8', '#fdeeb5', '#bfd8f2'], '#2b5c96'], ['#7f8f3a', '#fff0d6', ['#e9edc4', '#d6dda0', '#fae3cb'], '#56631f']];
+const WEARS = { tee: 'Tシャツ', stripe: 'しましまの服', polka: '水玉の服', check: 'チェックの服', overall: 'オーバーオール', hoodie: 'パーカー', sailor: 'セーラー服', kimono: '着物', apron: 'エプロン', vest: 'ベスト', heart: 'ハートの服', star: '星の服', rain: 'レインコート', knit: '編みこみのセーター', suit: 'スーツ', happi: 'はっぴ' };
+const BGS = { disc: '丸', ringed: '二重の丸', blob: 'ゆがんだ形', card: 'カード', stripes: 'ななめしま', dots: '水玉', sun: '日ざし', cloud: '雲', bubble: 'ふきだし', brushy: '筆あと', scatter: 'きらきら', petal: '花びら' };
+const TXS = { '': '白ふち', white: '白ぬき文字', label: 'ラベル文字', mark: 'マーカー', shade: '影つき文字', two: '2色の文字', pop: 'はずむ文字', edge: '色ふち文字' };
+// 絵文字は小さいので、背景と文字の飾りをひかえめにする
+function genes(sp, { color = false, base = sp, photo = false } = {}) { const S1 = (typeof SPEC !== 'undefined' && SPEC[base]) || {}, cat = SPECIES[base]?.[3] || '', fur = 'dckmg'.includes(cat || '-'), R = Math.random, w = (p, a) => R() < p ? pickOne(a) : '', r2 = (a, b) => Math.round((a + (b - a) * R()) * 100) / 100, [w1, w2, bc, tc] = pickOne(SCHEMES), sw = R() < .3, plainB = !S1.b || ['round', 'pear', 'boxy', 'mochi'].includes(S1.b);
+  return { b: !photo && plainB && fur && R() < .7 ? pickOne(['round', 'pear', 'boxy', 'mochi', 'egg']) : '', e: !photo && ['bear', 'small', 'mouse', 'cat', 'fox', 'rabbit', 'lop', 'koala', 'red', 'leaf', 'side', 'owl', 'tuft'].includes(S1.e) ? [r2(.84, 1.2), r2(.7, 1.3)] : null, fold: R() < .3 ? 1 : 0, f: [r2(.82, 1.26), Math.round(-4 + 9 * R())], eye: w(.72, ['big', 'ring', 'lash', 'arc', 'lid', 'seed']), brow: R() < .3 ? 1 + Math.floor(R() * 2) : 0, wear: photo || ['star', 'cloud', 'drop', 'heart'].includes(S1.b) || ['turtle', 'shell', 'quill'].includes(S1.e) || ['nori', 'panel', 'yolk', 'daruma'].includes([].concat(S1.k)[0]) ? '' : w(fur || 'bs'.includes(cat || '-') ? .68 : .4, Object.keys(WEARS)), w: sw ? [w2 === '#ffffff' ? '#f1ece2' : w2, w1] : [w1, w2], a: w1, k: !photo && fur && !S1.k && !color ? w(.3, ['spots', 'cow', 'back', 'tiger']) : '', c: photo ? null : color ? [Math.round(-5 + 10 * R()), r2(-.03, .04)] : [Math.round(-16 + 32 * R()), r2(-.09, .07)], pr: Math.floor(R() * 5), bg: w(.62, Object.keys(BGS)), bc, tx: w(.72, Object.keys(TXS).filter(Boolean)), tc }; }
+// 2つの見た目がどれくらい似ているか。大きいほど似ている
+const alike = (o, c) => (o.st === c.st) * 3 + (o.v === c.v) * .6 + (o.mood === c.mood) * 1 + (o.acc === c.acc) * 1.2 + (o.scene === c.scene) * .8 + (o.sp === c.sp) * 1 + (o.g ? (o.g.wear === c.g.wear) * 2.4 + (o.g.bg === c.g.bg) * 2 + (o.g.tx === c.g.tx) * 1.2 + (o.g.b === c.g.b) * 1 + (o.g.eye === c.g.eye) * 1.2 + (o.g.a === c.g.a) * 1.4 + (o.g.k === c.g.k) * .4 : 0);
+const lookOf = s => ({ sp: s.sp, st: s.st, v: s.cfg?.v | 0, mood: s.cfg?.mood || '', acc: s.cfg?.acc || '', scene: s.scene, g: s.cfg?.g });
+function fresh(d, past = [], { base = d.sp, color = false, avoid = [] } = {}) { const old = [...avoid, ...past.filter(s => sameKind(s, base)).slice(0, 40).map(lookOf)], named = /黒|白|くろ|しろ|赤|青|三毛|みけ/.test(SPECIES[base]?.[0] || ''), sts = Object.keys(STYLES).filter(k => k !== 'pixel' && !(color && ['mono', 'sumi', 'stamp', 'doodle'].includes(k))), hand = ['brush', 'crayon', 'pencil', 'marker', 'retro', 'water', 'pen', 'pastel'], half = o => Math.random() < .45 ? '' : pickOne(Object.keys(o).filter(Boolean)); let best = null;
+  for (let i = 0; i < 140; i++) { const c = { ...d, st: d.st || pickOne(Math.random() < .6 ? hand : sts), v: d.v ?? (named ? 0 : Math.floor(Math.random() * 3)), mood: d.mood ?? half(MOODS), acc: d.acc ?? half(ACCS), scene: d.scene || pickOne(PLAIN), h: d.h ?? 1 + Math.floor(Math.random() * 9998), g: d.g || genes(d.sp, { base, color, photo: !!d.photos || d.sp === 'photo' }) }; if (!d.acc && d.acc == null && c.acc && ['scarf', 'bow', 'tie', 'bib'].includes(c.acc) && c.g.wear) c.acc = ''; let p = Math.random() * .4, top = 0;
+    old.forEach((o, j) => { const a = alike(o, c); p += a / (1 + j * .3); top = Math.max(top, a); }); p += top * 1.5; if (!best || p < best[0]) best = [p, c]; }
+  return { ...best[1], bs: base }; }
+// 1つの言葉から、見た目のちがう案をn個つくる。spsは使ってよいキャラ
+function ideas(d, n, past, { sps = [d.sp], base, color = false } = {}) { const out = [], order1 = shuffle(sps); for (let i = 0; i < n; i++) { const sp = order1[i % order1.length]; out.push(fresh({ ...d, sp }, past, { base: base || sp, color, avoid: [...out].reverse() })); } return out; }
+const lookName = d => [d.g?.wear && WEARS[d.g.wear], d.acc && ACCS[d.acc], d.g?.bg && '背景は' + BGS[d.g.bg], d.g && TXS[d.g.tx]].filter(Boolean).join('、');
 // 言葉とポーズを必要な数だけそろえる。first: 優先して入れる言葉 [{word,pose}]
-function makeItems(kind, count, scene, first = []) {
-  const lg = long(kind), out = [], words = new Set(), poses = {}, lim = lg ? 14 : 6;
+function makeItems(kind, count, scene, first = [], used = {}) {
+  const lg = long(kind), out = [], words = new Set(), poses = {}, flip = {}, lim = lg ? 14 : 6;
   if (scene === 'mute') return shuffle(Object.keys(POSES)).slice(0, count).map(p => item(p, kind, ''));
-  const add = (w, p) => { w = String(w || '').trim(); const bare = w.replace(/[！!。…、]+$/, ''); if (!w || words.has(bare) || [...w].length > lim || out.length >= count) return false; words.add(bare); const n = poses[p] = (poses[p] || 0) + 1; const it = item(p, kind, w); if (n % 2 === 0) it.code = `return '<g transform="scale(-1 1)">' + POSE.${it.pose}((t + .4) % 1) + '</g>';`; out.push(it); return true; };
-  const run = (a, max) => { let n = 0; for (const x of a) if (n < max && add(lg ? x.l : x.s, x.p)) n++; }, sc = SCENES[scene]?.[2] || [], talk = SCENES[scene]?.[1] === 'ことば';
+  const add = (w, p) => { w = String(w || '').trim(); const bare = w.replace(/[！!。…、]+$/, ''); if (!w || words.has(bare) || [...w].length > lim || out.length >= count) return false; words.add(bare); const n = poses[p] = (poses[p] || 0) + 1; const it = item(p, kind, w); if (n % 2 === (flip[p] ??= Math.random() < .5 ? 1 : 0)) it.code = `return '<g transform="scale(-1 1)">' + POSE.${it.pose}((t + .4) % 1) + '</g>';`; out.push(it); return true; };
+  const polite = { work: 14, keigo: 14, senpai: 5, mamatomo: 3 }[scene] || 0, seen = w => used[bareW(w)] || 0, old = x => 1 / (1 + 1.6 * seen(lg ? x.l : x.s));
+  // 人気の言葉は、よく使われるものほど入りやすくしたうえで、言い方とポーズを毎回選び直す
+  const pop = lot(POPULAR, (x, i) => (i < 12 ? 7 : i < 34 ? 2 : 1) * (i < 12 ? 1 : old(x))).map(x => { const y = VARY[x.s]; if (!y) return x; const w = lot([...new Set([lg ? x.l : x.s, ...(lg ? y.l : y.s)])].filter(q => [...q].length <= lim), q => (polite && /です|ます|ました|さい|ません|承知|かしこまり/.test(q) ? polite : 1) / (1 + 3 * seen(q)))[0]; return { s: w, l: w, ps: y.p.filter(p => POSES[p]) , p: x.p }; });
+  const run = (a, max, one) => { let n = 0; for (const x of a) if (n < max && !(one && (x.ps || [x.p]).every(p => poses[p])) && add(lg ? x.l : x.s, x.ps?.length ? lot(one ? x.ps.filter(p => !poses[p]) : x.ps, p => 1 / (1 + 4 * (poses[p] || 0)))[0] : x.p)) n++; }, sc = lot(SCENES[scene]?.[2] || [], old), talk = SCENES[scene]?.[1] === 'ことば';
   for (const f of first) add(f.word, POSES[f.pose] ? f.pose : 'ok');
   if (scene === 'eng') { run(sc, count); return out; }
   // 方言などは言葉そのものが売りなので先に。ほかは人気の言葉を多めに、そのキャラや場面だけの言葉は3割まで
-  if (talk) run(sc, 99); run(POPULAR, Math.ceil(count * .62)); run(sc, Math.floor(count * .3)); run(POPULAR, 99); run(sc, 99);
+  if (talk) run(sc, 99); const few = count <= 24; run(sc, Math.floor(count * .3), few); run(pop, Math.ceil(count * .7), few); run(pop, 99); run(sc, 99);
   for (const k of [0, 1]) for (const p of shuffle(Object.keys(POSES))) add(POSES[p][lg ? 2 : 1].split('/')[k], p);
   return out;
 }
 // 売り場で最初に見える8個に、気持ちがはっきり伝わる絵を並べる
 const STRONG = ['salute', 'bow', 'ok', 'tea', 'love', 'sorry', 'laugh', 'yay', 'clap', 'cry', 'please', 'night', 'shock'];
-function order(items) { const a = items.filter(x => STRONG.includes(x.pose)), head = [], used = new Set(); for (const x of a) if (head.length < 8 && !used.has(x.pose)) { used.add(x.pose); head.push(x); } return [...head, ...items.filter(x => !head.includes(x))]; }
+function order(items, last = []) { const a = items.filter(x => STRONG.includes(x.pose)).map((x, i) => [i * .35 + (last.includes(x.pose) ? 4 : 0) + Math.random() * 3, x]).sort((p, q) => p[0] - q[0]).map(x => x[1]), head = [], used = new Set(); for (const x of a) if (head.length < 8 && !used.has(x.pose)) { used.add(x.pose); head.push(x); } return [...head, ...items.filter(x => !head.includes(x))]; }
 const ownName = (d, chars) => chars.find(c => c.id === d.sp)?.name;
-function build(d, { kind, count, chars = [], first = [], title } = {}) { // 企画1つから、描ける状態のセットを作る
+const fontOf = (st, h) => h && FONTS[st] ? FONTS[st][Math.floor(((Math.sin(h * 3.1 + 7.7) * 9999 % 1 + 1) % 1) * FONTS[st].length)] : STYLES[st][2];
+function build(d, { kind, count, chars = [], first = [], title, past = [] } = {}) { // 企画1つから、描ける状態のセットを作る
   const my = chars.find(c => c.id === d.sp), N = d.photos ? [d.name || '写真', 'Original Photo'] : my ? [my.name, my.en || 'Original Character'] : SPECIES[d.sp] || SPECIES.otter, st = STYLES[d.st] ? d.st : 'brush', Y = STYLES[st], K = KIND[kind], lg = long(kind), sc = SCENES[d.scene] ? d.scene : 'd', nm = lg ? 'スタンプ' : '絵文字';
   if (K.counts.every(n => n !== count)) count = K.counts.filter(n => n <= count).pop() || K.counts[0];
   const cut = (t, n) => { let o = ''; for (const c of String(t || '').replace(/\p{Extended_Pictographic}|\uFE0F/gu, '')) { if (width(o + c) > n) break; o += c; } return o.trim(); };
   const scn = SCENES[sc][0], md = { cool: 'クールな', sleepy: 'ねむそうな', fire: '熱血', kira: 'きらきら', poker: '無表情の', shy: 'てれやな', imp: 'いたずら' }[d.mood] || '';
-  const fit = (...a) => a.find(x => [...x].reduce((n, c) => n + (c.charCodeAt(0) < 256 ? 1 : 2), 0) <= 40) || cut(a.at(-1), 40), av = K.anim ? '動く！' : '', tJa = cut(title || d.title, 40) || fit(`${av}${md}${N[0]}の${scn}${nm}`, `${av}${N[0]}の${scn}${nm}`, `${av}${N[0]}の${scn}`, `${av}${N[0]}${nm}`, `${av}${N[0]}`), own = (d.words || []).slice(0, Math.floor(count * .25)), items = order(makeItems(kind, count, sc, [...first, ...own])), h = d.h === 0 ? 0 : d.h || 1 + Math.floor(Math.random() * 9998), rn = k => (Math.sin(h * 3.1 + k * 7.7) * 9999 % 1 + 1) % 1, fnt = h && FONTS[st] ? FONTS[st][Math.floor(rn(1) * FONTS[st].length)] : Y[2], ink = INKS[Math.floor(rn(2) * INKS.length)];
+  const fit = (...a) => a.find(x => [...x].reduce((n, c) => n + (c.charCodeAt(0) < 256 ? 1 : 2), 0) <= 40) || cut(a.at(-1), 40), av = K.anim ? '動く！' : '', had = new Set(past.map(s => s.title_ja)), len = x => [...x].reduce((n, c) => n + (c.charCodeAt(0) < 256 ? 1 : 2), 0), other = x => { if (!had.has(x)) return x; const more = [ACCS[d.acc] && d.acc ? `${av}${ACCS[d.acc]}の${N[0]}の${scn}${nm}` : '', `${av}${Y[0]}の${N[0]}の${scn}${nm}`, `${av}${md}${N[0]}の${scn}（${Y[0]}）`, `${av}${Y[0]}の${md}${N[0]}${nm}`].find(q => q && len(q) <= 40 && !had.has(q)); if (more) return more; for (let n = 2; ; n++) { const q = cut(x, 40 - String(n).length - 1) + ' ' + n; if (!had.has(q)) return q; } }, tJa = other(cut(title || d.title, 40) || fit(`${av}${md}${N[0]}の${scn}${nm}`, `${av}${N[0]}の${scn}${nm}`, `${av}${N[0]}の${scn}`, `${av}${N[0]}${nm}`, `${av}${N[0]}`)), own = (d.words || []).slice(0, Math.floor(count * .25)), items = order(makeItems(kind, count, sc, [...first, ...own], usedWords(past, d.bs || d.sp)), (past.find(s => sameKind(s, d.bs || d.sp))?.items || []).slice(0, 8).map(x => x.pose)), h = d.h === 0 ? 0 : d.h || 1 + Math.floor(Math.random() * 9998), rn = k => (Math.sin(h * 3.1 + k * 7.7) * 9999 % 1 + 1) % 1, fnt = fontOf(st, h), g = d.g || genes(d.sp, { base: d.bs || my?.base || d.sp, color: !!my, photo: !!d.photos }), ink = INKS[Math.floor(rn(2) * INKS.length)];
   if (h) items.forEach((x, i) => { x.h = h + i; x.color = ['r', 'p', 'o'].includes(POSES[x.pose]?.[3]) ? ink[1] : ink[0]; x.lay = ['lift', 'fish', 'sun', 'rain', 'home', 'light', 'night', 'hot', 'cheer'].includes(x.pose) ? 0 : [0, 0, 1, 0, 2, 1][Math.floor(rn(i + 5) * 6)]; });
+  items.forEach((x, i) => { x.bi = i; x.tl = [Math.round((rn(i * 3 + 40) * 9 - 4.5) * 10) / 10, Math.round((.95 + .1 * rn(i * 5 + 70)) * (g.bg && g.bg !== 'scatter' ? 1.1 : 1) * 100) / 100]; });
   if (d.photos) items.forEach((x, i) => x.ph = i % d.photos.length);
-  return { id: Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), created: Date.now(), gen: 2, kind, scene: sc, sp: d.sp, st, cfg: { sp: my ? 'custom' : SPECIES[d.sp] ? d.sp : 'otter', st, v: (d.v | 0) % 3, mood: MOODS[d.mood] ? d.mood || '' : '', acc: ACCS[d.acc] ? d.acc || '' : '', flip: d.flip ? 1 : 0, h, ...(my ? { custom: my.spec } : {}) }, extra: my?.extra || '', ...(d.photos ? { photos: d.photos } : {}), character: N[0], style: Y[0], font: fnt,
+  return { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), created: Date.now(), gen: 2, kind, scene: sc, sp: d.sp, bs: d.bs || d.sp, st, cfg: { sp: my ? 'custom' : SPECIES[d.sp] ? d.sp : 'otter', st, v: (d.v | 0) % 3, mood: MOODS[d.mood] ? d.mood || '' : '', acc: ACCS[d.acc] ? d.acc || '' : '', flip: d.flip ? 1 : 0, h, g, ...(my ? { custom: my.spec } : {}) }, extra: my?.extra || '', ...(d.photos ? { photos: d.photos } : {}), character: N[0], style: Y[0], font: fnt,
     reason: d.reason || (d.photos ? `取り込んだ写真や絵を、${scn}で使う言葉と組み合わせました。` : `${scn}で使う言葉を中心に、${N[0]}を${Y[0]}で描きました。`), title_ja: tJa, title_en: cut(d.title_en, 40) || (d.photos ? `Original ${lg ? 'Stickers' : 'Emoji'} ${new Date().getMonth() + 1}${new Date().getDate()}` : '') || cut(`${K.anim ? 'Moving ' : ''}${Y[1]} ${N[1]} ${lg ? 'Stickers' : 'Emoji'}`, 40),
     desc_ja: cut(d.desc_ja, 160) || (d.photos ? cut(`オリジナルの${N[0]}を使った${nm}です。${scn}で使いやすい言葉をそろえました。`, 160) : '') || cut(`${Y[0]}で描いた${md}${N[0]}の${nm}です。${scn}にぴったりの言葉をそろえました。`, 160), desc_en: cut(d.desc_en, 160) || (d.photos ? 'Original stickers with handy words for everyday chat.' : '') || cut(`${N[1]} ${lg ? 'stickers' : 'emoji'} in a ${Y[1].toLowerCase()} style. Handy for everyday greetings and replies.`, 160), copyright: (globalThis.CREATOR || ''), items };
 }
@@ -230,7 +327,7 @@ function localNine({ rank, past = '', sets = [], taste = {}, days = [], trend = 
   const sc = Object.keys(SPECIES).map(k => { const n = A.sp[k]; const t = trend?.sp[k], w = !t || ['bear', 'shark', 'boar', 'bee', 'croc'].includes(k) ? 0 : Math.max(-1.5, Math.min(3, Math.log2(t.r) * 3)) + Math.max(-.5, Math.min(1.2, Math.log10(t.v + 1) - 2)); return [k, w + Math.random() * (trend ? 1.8 : 3) + (n === 1 || n === 2 ? 1.2 : n > 3 ? -2 : 0) - (past.includes(SPECIES[k][0]) ? 2.5 : 0) - (seen.has(k) ? 3 : 0) + Math.max(-4, Math.min(4, sold[k] || 0)) + Math.min(2, (taste['sp_' + k] || 0) * .5), n]; }).sort((a, b) => b[1] - a[1]);
   const cats = {}, chosen = []; for (const x of sc) { const c = SPECIES[x[0]][3]; if ((cats[c] || 0) < 2 && chosen.length < 9) { cats[c] = (cats[c] || 0) + 1; chosen.push(x); } }
   const seas = { 11: 'winter', 12: 'feb', 1: 'feb', 2: 'spring', 3: 'spring', 4: 'd', 5: 'summer', 6: 'summer', 7: 'summer', 8: 'weather', 9: 'winter', 10: 'winter' }[m], scs = [...new Set([...(trend?.scenes || []), seas, ...shuffle(Object.keys(SCENES).filter(k => !['mute', 'winter', 'feb', 'spring', 'summer', 'd'].includes(k)))])], sts = shuffle(Object.keys(STYLES)).sort((a, b) => (taste['st_' + b] || 0) - (taste['st_' + a] || 0));
-  return chosen.map(([k, , n], i) => { const mood = pickOne(Object.keys(MOODS)), acc = Math.random() < .5 ? pickOne(Object.keys(ACCS)) : '', scene = scs[i], md = { cool: 'クールな', sleepy: 'ねむそうな', fire: '熱血', kira: 'きらきら', poker: '無表情の', shy: 'てれやな', imp: 'いたずら' }[mood] || ''; return { sp: k, st: sts[i], v: i % 3, mood, acc, scene, title: `${md}${SPECIES[k][0]}の${SCENES[scene][0]}`, reason: trend?.sp[k] ? `Wikipediaの「${trend.sp[k].art}」は1日平均${trend.sp[k].v}回、前の4週間の${trend.sp[k].r.toFixed(1)}倍。「${SCENES[scene][0]}」に絞りました。` : !A.n ? `${SPECIES[k][0]}を「${SCENES[scene][0]}」に絞った案です。` : `題名${A.n}作のうち${SPECIES[k][0]}は${n}作。${n ? '需要があり、まだ少ない題材' : 'まだ見当たらない題材'}を、「${SCENES[scene][0]}」に絞りました。` }; });
+  return chosen.map(([k, , n], i) => { const mood = pickOne(Object.keys(MOODS)), acc = Math.random() < .5 ? pickOne(Object.keys(ACCS)) : '', scene = scs[i], md = { cool: 'クールな', sleepy: 'ねむそうな', fire: '熱血', kira: 'きらきら', poker: '無表情の', shy: 'てれやな', imp: 'いたずら' }[mood] || ''; return { g: genes(k), sp: k, st: sts[i], v: i % 3, mood, acc, scene, title: `${md}${SPECIES[k][0]}の${SCENES[scene][0]}`, reason: trend?.sp[k] ? `Wikipediaの「${trend.sp[k].art}」は1日平均${trend.sp[k].v}回、前の4週間の${trend.sp[k].r.toFixed(1)}倍。「${SCENES[scene][0]}」に絞りました。` : !A.n ? `${SPECIES[k][0]}を「${SCENES[scene][0]}」に絞った案です。` : `題名${A.n}作のうち${SPECIES[k][0]}は${n}作。${n ? '需要があり、まだ少ない題材' : 'まだ見当たらない題材'}を、「${SCENES[scene][0]}」に絞りました。` }; });
 }
 
 // ---- 絵がないまま残った古いセットを仕上げる ----
@@ -240,6 +337,20 @@ function finish(s) { const sp = Object.keys(SPECIES).find(k => SPECIES[k][2].tes
   s.items = s.items.map((it, i) => { let p = got[i]; if (!p) { p = ['gift', 'pass', 'flower', 'love', 'sakura', 'point', ...Object.keys(POSES)].find(k => !used[k]) || 'ok'; used[p] = 1; } return item(p, s.kind, it.word, it.color); }); return s; }
 
 // 文字だけから近いものを選ぶ(Claudeを使わない)
-function parseWish(t) { const hit = (o, f) => Object.keys(o).filter(k => k && f(o[k], k)); t = String(t); const sp = hit(SPECIES, v => v[2].test(t)).sort((a, b) => SPECIES[b][0].length - SPECIES[a][0].length)[0], st = hit(STYLES, v => t.includes(v[0]))[0] || [['brush', /筆|和風|渋/], ['water', /水彩|淡い|やさし/], ['pixel', /ドット|ゲーム風/], ['doodle', /ラフ|落書き|らくがき|ゆる/], ['wood', /版画|浮世絵/], ['crayon', /クレヨン|絵本/], ['mono', /白黒|モノクロ|漫画|まんが/], ['pop', /アメコミ|ポップ|派手/], ['pastel', /パステル|かわいい/], ['flat', /シンプル/], ['pencil', /鉛筆|えんぴつ/]].find(([, r]) => r.test(t))?.[0];
+function parseWish(t) { const hit = (o, f) => Object.keys(o).filter(k => k && f(o[k], k)); t = String(t); const sp = hit(SPECIES, v => v[2].test(t)).sort((a, b) => SPECIES[b][0].length - SPECIES[a][0].length)[0], st = hit(STYLES, v => t.includes(v[0]))[0] || [['brush', /筆|和風|渋/], ['water', /水彩|淡い|やさし/], ['pixel', /ドット|ゲーム風/], ['doodle', /ラフ|落書き|らくがき|ゆる/], ['wood', /版画|浮世絵/], ['crayon', /クレヨン|絵本/], ['mono', /白黒|モノクロ|漫画|まんが/], ['pop', /アメコミ|ポップ|派手/], ['pastel', /パステル/], ['flat', /シンプル/], ['pencil', /鉛筆|えんぴつ/]].find(([, r]) => r.test(t))?.[0];
   const scene = [['work', /上司|取引先|仕事|ビジネス/], ['senpai', /先輩|バイト/], ['kohai', /後輩|部下/], ['keigo', /敬語/], ['mama', /母|お母さん|ママから/], ['papa', /父|お父さん|パパ/], ['couple', /恋人|彼氏|彼女|カップル/], ['oshi', /推し/], ['exam', /受験|勉強|合格/], ['school', /学校|部活/], ['gym', /筋トレ|ダイエット|ジム/], ['game', /ゲーム/], ['drink', /飲み会|居酒屋/], ['travel', /旅行/], ['kansai', /関西|大阪/], ['hokkaido', /北海道/], ['samurai', /武士|侍|サムライ/], ['ojou', /お嬢/], ['eng', /英語/], ['feb', /節分|バレンタイン/], ['spring', /卒業|入学|春/], ['summer', /夏/], ['winter', /冬|年末|正月|クリスマス/], ['party', /誕生日|お祝い/], ['lazy', /だる|やる気/], ['care', /体調|お大事/], ['cheer', /応援|はげま/], ['friend', /友だち|友達|親友/], ['baby', /子育て|赤ちゃん/], ['money', /節約|お金/], ['thanks', /感謝/], ['sorry', /謝|断/]].find(([, r]) => r.test(t))?.[0], mood = [['cool', /クール|ジト目|冷/], ['sleepy', /眠|ねむ/], ['fire', /熱血|やる気/], ['poker', /無表情|真顔|シュール/], ['shy', /照れ|恥/], ['imp', /いたずら|生意気/]].find(([, r]) => r.test(t))?.[0] || '', acc = hit(ACCS, v => t.includes(v))[0] || [['glasses', /めがね|メガネ|眼鏡/], ['shades', /グラサン/], ['phones', /ヘッドフォン/], ['tie', /スーツ|会社員|サラリーマン/], ['cap', /帽子/]].find(([, r]) => r.test(t))?.[0] || '';
   return { sp, st, scene, mood, acc }; }
+// 同じ言葉でも、前と違うポーズになるように選ぶ
+function poseFor(word, past = []) { const b = bareW(word), ps = new Set(MATCH.filter(([, r]) => r.test(word)).map(x => x[0])); for (const [k, v] of Object.entries(VARY)) if (k === b || [...v.l, ...v.s].some(x => bareW(x) === b)) v.p.forEach(p => ps.add(p)); for (const [k, v] of Object.entries(POSES)) if ((v[1] + '/' + v[2]).split('/').some(x => bareW(x) === b)) ps.add(k); const all = ps.size > 1 ? [...ps] : [...ps, 'ok', 'point', 'yay', 'salute', 'shy', 'music', 'light', 'love', 'clap', 'peek', 'flag', 'tea'], n = {}; for (const s of past.slice(0, 12)) for (const x of s.items || []) if (bareW(x.word) === b) n[x.pose] = (n[x.pose] || 0) + 1; return lot([...new Set(all)].filter(p => POSES[p]), p => (ps.has(p) ? 3 : 1) / (1 + 6 * (n[p] || 0)))[0]; }
+
+// ---- 作品をそのまま送る・受け取る ----
+// 絵は命令(コード)ではなく「どのポーズ、どの言葉、どの色」という設計だけで送る。受け取った側は中身を1つずつ確かめてから、自分のアプリの部品で組み直す
+const FLIP = c => /^return '<g transform="scale\(-1 1\)">'/.test(c || ''), flipOf = p => `return '<g transform="scale(-1 1)">' + POSE.${p}((t + .4) % 1) + '</g>';`;
+function packSet(s, photos) { if (s.gen !== 2 || s.extra || !s.items?.length || s.items.some(x => !POSES[x.pose] || ![`return POSE.${x.pose}(t);`, flipOf(x.pose)].includes(x.code))) throw new Error('この作品は前の版の形式なので、送れません。新しく作った作品を送ってください。'); const { sp, bs, kind, scene, st, cfg, font, character, style, title_ja, title_en, desc_ja, desc_en, copyright } = s; return JSON.stringify({ v: 1, sp, bs, kind, scene, st, cfg, font, character, style, title_ja, title_en, desc_ja, desc_en, copyright, items: s.items.map(x => ({ p: x.pose, w: x.word, c: x.color, m: x.move, f: FLIP(x.code) ? 1 : 0, h: x.h, l: x.lay, ph: x.ph, bi: x.bi, tl: x.tl })), ...(photos ? { photos } : {}) }); }
+function unpackSet(j) { let o; try { o = JSON.parse(j); } catch { o = null; } const bad = () => { throw new Error('この作品は読み取れませんでした。'); }, txt = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]+/g, ' ').slice(0, n), num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : undefined, own = (t, k) => typeof k === 'string' && Object.hasOwn(t, k), hex = v => /^#[0-9a-f]{6}$/i.test(v) ? v : undefined;
+  // 見た目の設定は、英数字の短い名前・色・数だけを通す
+  const safe = (v, d = 0) => typeof v === 'number' ? num(v, -10000, 10000) : typeof v === 'boolean' ? v : typeof v === 'string' ? (/^#?\w{0,16}$/.test(v) ? v : undefined) : v && d < 4 ? Array.isArray(v) ? v.slice(0, 10).map(x => safe(x, d + 1)) : Object.fromEntries(Object.entries(v).filter(([k]) => /^[a-z]\w{0,8}$/i.test(k)).slice(0, 40).map(([k, x]) => [k, safe(x, d + 1)]).filter(([, x]) => x !== undefined)) : undefined;
+  if (o?.v !== 1 || typeof o.cfg !== 'object' || !own(KIND, o.kind) || !own(STYLES, o.st) || !Array.isArray(o.items) || !KIND[o.kind].counts.includes(o.items.length) || !o.cfg) bad(); const photos = Array.isArray(o.photos) ? o.photos.slice(0, 8).map(p => /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p?.data) && num(p.w, 1, 2000) && num(p.h, 1, 2000) ? { data: p.data, w: num(p.w, 1, 2000), h: num(p.h, 1, 2000) } : bad()) : null, c = safe(o.cfg), fonts = new Set([...Object.values(FONTS).flat(), ...Object.values(STYLES).map(x => x[2])]);
+  const cfg = { ...c, st: o.st, sp: c.custom ? 'custom' : own(SPECIES, c.sp) ? c.sp : 'otter' }; delete cfg.photo; if (c.custom && !(Array.isArray(c.custom.c) && c.custom.c.length && c.custom.c.every(hex))) bad();
+  const items = o.items.map(x => { if (!own(POSES, x?.p)) bad(); const lg = 14, it = item(x.p, o.kind, [...txt(x.w, 40)].slice(0, lg).join(''), hex(x.c)); it.move = ['wave', 'hop', 'droop', 'shake', 'none'].includes(x.m) ? x.m : it.move; if (x.f) it.code = flipOf(x.p); for (const [a, b, lo, hi] of [['h', 'h', 0, 99999], ['lay', 'l', 0, 2], ['ph', 'ph', 0, 7], ['bi', 'bi', 0, 60]]) { const v = num(x[b], lo, hi); if (v !== undefined) it[a] = Math.floor(v); } if (Array.isArray(x.tl)) it.tl = [num(x.tl[0], -15, 15) ?? 0, num(x.tl[1], .7, 1.4) ?? 1]; return it; });
+  return { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), created: Date.now(), gen: 2, kind: o.kind, scene: own(SCENES, o.scene) ? o.scene : 'd', sp: photos ? 'photo' : own(SPECIES, o.sp) ? o.sp : own(SPECIES, o.bs) ? o.bs : 'otter', bs: own(SPECIES, o.bs) ? o.bs : 'otter', st: o.st, cfg, extra: '', ...(photos ? { photos } : {}), character: txt(o.character, 40), style: STYLES[o.st][0], font: fonts.has(o.font) ? o.font : STYLES[o.st][2], title_ja: txt(o.title_ja, 40), title_en: txt(o.title_en, 40), desc_ja: txt(o.desc_ja, 160), desc_en: txt(o.desc_en, 160), copyright: txt(o.copyright, 50), items }; }
