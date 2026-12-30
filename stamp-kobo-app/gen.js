@@ -1,0 +1,245 @@
+// 選択肢と企画。通信もAIも使わない
+// キャラ: [日本語, 英語, 分類, 題名の中から探す言葉]
+const SPECIES = {}; for (const l of `otter|カワウソ|Otter|k|かわうそ
+sea|ラッコ|Sea Otter|s|らっこ
+capybara|カピバラ|Capybara|k|かぴばら
+tanuki|たぬき|Tanuki|m|タヌキ,狸
+redpanda|レッサーパンダ|Red Panda|m|レッサー
+panda|パンダ|Panda|m|ぱんだ
+bear|くま|Bear|m|クマ,熊
+polar|白くま|Polar Bear|s|シロクマ,しろくま
+koala|コアラ|Koala|m|こあら
+sloth|ナマケモノ|Sloth|m|なまけもの
+shiba|しば犬|Shiba Inu|d|シバ,柴,しば
+corgi|コーギー|Corgi|d|こーぎー
+poodle|プードル|Poodle|d|トイプー
+dachs|ダックス|Dachshund|d|だっくす
+whitedog|白いぬ|White Dog|d|わんこ,子犬,マルチーズ,maltese,puppy
+cat|茶トラねこ|Tabby Cat|c|猫,ねこ,ネコ,meow,cat
+blackcat|黒ねこ|Black Cat|c|黒猫,black cat
+calico|三毛ねこ|Calico Cat|c|三毛
+hachi|ハチワレねこ|Tuxedo Cat|c|はちわれ
+rabbit|うさぎ|Rabbit|k|ウサギ,うさ,bunny,rabbit
+loprabbit|たれ耳うさぎ|Lop Rabbit|k|ロップ
+hamster|ハムスター|Hamster|k|ハム,はむ
+mouse|ねずみ|Mouse|k|ネズミ
+squirrel|リス|Squirrel|k|りす
+hedgehog|はりねずみ|Hedgehog|k|ハリネズミ
+mole|もぐら|Mole|k|モグラ
+fox|きつね|Fox|m|キツネ,狐
+whitefox|白ぎつね|White Fox|m|白狐
+pig|ぶた|Pig|g|ブタ,豚
+boar|うりぼう|Baby Boar|m|イノシシ,ウリ坊
+cow|うし|Cow|g|ウシ,牛
+sheep|ひつじ|Sheep|g|ヒツジ,羊,未年
+blacksheep|黒顔ひつじ|Blackface Sheep|g|サフォーク
+goat|やぎ|Goat|g|ヤギ
+alpaca|アルパカ|Alpaca|g|あるぱか
+deer|しか|Deer|m|シカ,鹿,バンビ
+giraffe|きりん|Giraffe|g|キリン
+horse|うま|Horse|g|ウマ,馬
+lion|ライオン|Lion|g|らいおん
+tiger|とら|Tiger|g|トラ,虎
+elephant|ぞう|Elephant|g|ゾウ,象
+hippo|かば|Hippo|g|カバ
+monkey|さる|Monkey|m|サル,猿
+hyrax|ハイラックス|Hyrax|k|はいらっくす
+bat|こうもり|Bat|m|コウモリ
+okojo|オコジョ|Stoat|k|おこじょ,イタチ,フェレット
+meerkat|ミーアキャット|Meerkat|k|みーあ
+seal|あざらし|Seal|s|アザラシ
+walrus|セイウチ|Walrus|s|せいうち
+penguin|ペンギン|Penguin|s|ぺんぎん
+babypenguin|子ペンギン|Baby Penguin|s|ヒナペンギン
+chick|ひよこ|Chick|b|ヒヨコ
+chicken|にわとり|Chicken|b|ニワトリ
+owl|ふくろう|Owl|b|フクロウ,ミミズク
+duck|あひる|Duck|b|アヒル,カモ
+tit|シマエナガ|Long-tailed Tit|b|しまえなが
+sparrow|すずめ|Sparrow|b|スズメ
+buncho|文鳥|Java Sparrow|b|ぶんちょう,finch
+budgie|インコ|Budgie|b|いんこ,セキセイ
+cockatiel|オカメインコ|Cockatiel|b|オカメ
+crow|からす|Crow|b|カラス
+flamingo|フラミンゴ|Flamingo|b|ふらみんご
+shark|さめ|Shark|s|サメ
+whale|くじら|Whale|s|クジラ
+dolphin|いるか|Dolphin|s|イルカ
+orca|シャチ|Orca|s|しゃち
+puffer|ふぐ|Pufferfish|s|フグ
+octopus|たこ|Octopus|s|タコ
+jelly|くらげ|Jellyfish|s|クラゲ
+crab|かに|Crab|s|カニ
+axolotl|ウーパールーパー|Axolotl|s|うーぱー
+goldfish|きんぎょ|Goldfish|s|金魚
+shrimp|えび|Shrimp|s|エビ
+frog|かえる|Frog|r|カエル,froggy
+turtle|かめ|Turtle|r|カメ,亀
+dino|恐竜|Dinosaur|r|きょうりゅう,ザウルス
+croc|わに|Crocodile|r|ワニ
+chameleon|カメレオン|Chameleon|r|かめれおん
+snail|かたつむり|Snail|r|カタツムリ
+bee|みつばち|Honeybee|r|ハチミツ,ミツバチ
+ladybug|てんとう虫|Ladybug|r|てんとう
+mochi|おもち|Mochi|f|もちもち,餅,モチ
+onigiri|おにぎり|Rice Ball|f|オニギリ
+toast|食パン|Toast|f|パンさん,ぱん
+pudding|プリン|Pudding|f|ぷりん
+shortcake|ショートケーキ|Shortcake|f|ケーキ
+egg|目玉焼き|Fried Egg|f|たまご,卵
+melonpan|メロンパン|Melon Bread|f|めろんぱん
+icecream|ソフトクリーム|Soft Cream|f|アイス
+tofu|とうふ|Tofu|f|豆腐
+cheese|チーズ|Cheese|f|ちーず
+sushi|おすし|Sushi|f|寿司,すし
+potato|じゃがいも|Potato|f|ポテト,いも
+strawberry|いちご|Strawberry|v|イチゴ,苺
+peach|もも|Peach|v|モモ,桃
+lemon|レモン|Lemon|v|れもん
+tomato|トマト|Tomato|v|とまと
+avocado|アボカド|Avocado|v|あぼかど
+eggplant|なす|Eggplant|v|ナス
+daikon|だいこん|Daikon|v|大根
+carrot|にんじん|Carrot|v|ニンジン,人参
+pumpkin|かぼちゃ|Pumpkin|v|カボチャ
+mushroom|きのこ|Mushroom|v|キノコ
+cactus|サボテン|Cactus|v|さぼてん
+acorn|どんぐり|Acorn|v|ドングリ
+ghost|おばけ|Ghost|o|オバケ
+teru|てるてる坊主|Teru Teru Bozu|o|てるてる
+oni|おに|Little Oni|o|鬼
+kappa|かっぱ|Kappa|o|カッパ,河童
+devil|あくま|Little Devil|o|悪魔
+angel|てんし|Angel|o|天使
+dragon|ドラゴン|Dragon|o|どらごん,龍,竜
+unicorn|ユニコーン|Unicorn|o|ゆにこーん
+alien|うちゅう人|Alien|o|宇宙人,エイリアン
+robot|ロボット|Robot|o|ろぼ
+slime|しずくの精|Droplet Sprite|n|スライム
+snowman|雪だるま|Snowman|n|ゆきだるま
+daruma|だるま|Daruma|n|ダルマ
+star|おほしさま|Little Star|n|お星さま
+cloud|くもさん|Little Cloud|n|雲
+sunny|おひさま|Little Sun|n|太陽
+heartman|ハートさん|Little Heart|n|はーと
+drop|あめつぶ|Raindrop|n|雨粒`.split('\n')) { const [k, ja, en, cat, alt] = l.split('|'); const q = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); SPECIES[k] = [ja, en, new RegExp([ja, ...alt.split(',')].map(q).join('|') + `|\\b${q(en)}(s|es)?\\b`, 'i'), cat]; }
+const CATS = { d: ['いぬ', 'shiba'], c: ['ねこ', 'cat'], k: ['うさぎ・小動物', 'rabbit'], m: ['森・山', 'bear'], g: ['牧場・草原', 'cow'], s: ['海・水辺', 'seal'], b: ['とり', 'owl'], r: ['両生・は虫・虫', 'frog'], f: ['食べもの', 'onigiri'], v: ['野菜・果物・植物', 'strawberry'], o: ['おばけ・伝説', 'oni'], n: ['空・もの', 'cloud'] };
+const STCAT = { '手描き': 'brush pen crayon pencil water marker doodle sumi'.split(' '), '印刷・版画': 'retro wood stamp mono pop stain'.split(' '), 'もの・デジタル': 'paper felt clay flat pastel pixel'.split(' ') };
+const STYLES = { brush: ['筆と墨', 'Ink Brush', 'Potta One'], pen: ['ボールペン', 'Ballpoint Pen', 'Zen Kurenaido'], retro: ['レトロ印刷', 'Retro Print', 'Yusei Magic'], crayon: ['クレヨン', 'Crayon', 'Yusei Magic'], wood: ['木版画', 'Woodcut', 'Potta One'], paper: ['切り絵', 'Paper Cut', 'Potta One'], water: ['水彩', 'Watercolor', 'Zen Kurenaido'], pencil: ['色えんぴつ', 'Colored Pencil', 'Zen Kurenaido'], marker: ['マーカー', 'Marker', 'Yusei Magic'], clay: ['ねんど', 'Clay', 'Potta One'], felt: ['フェルト刺しゅう', 'Felt', 'Yusei Magic'], mono: ['白黒まんが', 'Monochrome Manga', 'Yusei Magic'], sumi: ['淡墨', 'Pale Ink', 'Potta One'], stamp: ['消しゴムはんこ', 'Rubber Stamp', 'Yusei Magic'], pop: ['アメコミ', 'Pop Comic', 'Potta One'], pastel: ['パステル', 'Pastel', 'Yusei Magic'], pixel: ['ドット絵', 'Pixel Art', 'DotGothic16'], stain: ['ステンドグラス', 'Stained Glass', 'Potta One'], flat: ['シンプル', 'Simple Flat', 'Yusei Magic'], doodle: ['らくがき', 'Doodle', 'Zen Kurenaido'] };
+const FONTS = { brush: ['Potta One', 'Zen Antique', 'Klee One', 'Dela Gothic One'], pen: ['Zen Kurenaido', 'Yomogi', 'Klee One'], retro: ['Dela Gothic One', 'Kiwi Maru', 'Yusei Magic'], crayon: ['Yusei Magic', 'Yomogi', 'Mochiy Pop One'], wood: ['Zen Antique', 'Dela Gothic One', 'Potta One'], paper: ['Dela Gothic One', 'Kiwi Maru', 'Mochiy Pop One'], water: ['Yomogi', 'Klee One', 'Zen Kurenaido'], pencil: ['Yomogi', 'Klee One', 'Zen Kurenaido'], marker: ['Yusei Magic', 'Dela Gothic One'], sumi: ['Zen Antique', 'Klee One'], stamp: ['Zen Antique', 'Kiwi Maru', 'Klee One'], doodle: ['Yomogi', 'Zen Kurenaido', 'Yusei Magic'], mono: ['Dela Gothic One', 'Yusei Magic'], flat: ['Dela Gothic One', 'Kiwi Maru'] };
+// 1セットの文字色は2色まで。[ふだん, 気持ちが強いとき]
+const INKS = [['#2a2624', '#a63b28'], ['#2a2624', '#2a2624'], ['#2b3a55', '#2b3a55'], ['#2a2624', '#2f5f73'], ['#4a3327', '#a3512c'], ['#33402f', '#8a6a1f'], ['#2a2624', '#8a3a4a']];
+const MOODS = { '': 'ふつう', cool: 'クール（ジト目）', sleepy: 'ねむそう', fire: 'やる気まんまん', kira: '目がきらきら', poker: '無表情', shy: 'てれや', imp: 'いたずらっ子' };
+const ACCS = { '': 'なし', scarf: 'マフラー', bow: '蝶ネクタイ', tie: 'ネクタイ', bib: 'よだれかけ', bell: '鈴の首輪', glasses: 'まるめがね', shades: 'サングラス', ribbon: 'リボン', flower: '花', crown: '王冠', beret: 'ベレー帽', straw: '麦わら帽子', beanie: 'ニット帽', phones: 'ヘッドホン', cap: 'キャップ', leaf: '葉っぱ' };
+// ポーズ: [表示名, 短い言葉, 長い言葉, 文字色, 文字の動き]
+const POSES = {
+  sun: ['朝日', 'おはよ/朝だよ', 'おはよう！/おはようございます', 'r', 'wave'], bow: ['おじぎ', 'ありがと/感謝', 'ありがとう！/ありがとうございます', 'k', 'wave'], ok: ['ばんざい', 'OK!/いいよ', 'オッケー！/いいですね！', 'r', 'hop'], tea: ['お茶', 'おつかれ/一息', 'おつかれさま/ひと休みしよ', 'g', 'wave'], sorry: ['あやまる', 'ごめん/すまん', 'ごめんね/申し訳ないです', 'b', 'droop'], fight: ['はちまき', 'がんばれ/いける', 'がんばるぞ！/応援してるよ', 'r', 'shake'], yay: ['大よろこび', 'わーい/やった', 'やったー！/うれしい！', 'o', 'hop'], night: ['おやすみ', 'おやすみ/ねる', 'おやすみなさい/また明日ね', 'b', 'wave'],
+  salute: ['敬礼', '了解/りょ', '了解です！/かしこまりました', 'g', 'wave'], what: ['はてな', 'なに？/ん？', 'どういうこと？/何の話？', 'b', 'wave'], shock: ['びっくり', 'えっ！/まじ？', 'びっくりした！/うそでしょ？', 'r', 'shake'], love: ['ハート', '好き/だいすき', 'だいすきだよ/いつもありがと', 'r', 'hop'], laugh: ['大笑い', '笑/ウケる', '笑いすぎた/おもしろすぎ', 'o', 'shake'], cry: ['泣く', '泣いた/かなしい', '泣いちゃう/さみしいよ', 'b', 'droop'], angry: ['おこる', 'むっ/おこ', 'おこだよ！/ゆるさん！', 'r', 'shake'], meal: ['ごはん', 'ごはん/腹へった', 'ごはん行こ！/いただきます', 'r', 'hop'],
+  bath: ['お風呂', 'ふろ/いい湯', 'お風呂入るね/いい湯だな', 'b', 'wave'], phone: ['電話', '電話/もしもし', '電話していい？/あとで電話する', 'k', 'shake'], run: ['走る', 'いそげ/今行く', 'いま向かってる/すぐ行くね', 'r', 'shake'], wait: ['時計', 'まって/遅れる', 'ちょっと待って/少し遅れます', 'b', 'shake'], flag: ['到着', 'ついた/とうちゃく', 'ついたよ！/もう着いてるよ', 'r', 'hop'], cake: ['ケーキ', 'おめ！/祝', 'おめでとう！/お誕生日おめでとう', 'r', 'hop'], please: ['お願い', 'お願い/たのむ', 'お願いします/よろしくね', 'o', 'wave'], think: ['考える', 'うーん/むむ', '考え中です/どうしようかな', 'b', 'none'],
+  flower: ['花をどうぞ', 'どうぞ/はいこれ', 'これどうぞ/元気だしてね', 'g', 'wave'], study: ['勉強', '勉強中/集中', '勉強がんばる/集中してます', 'k', 'none'], clap: ['拍手', 'すごい/さすが', 'すごいね！/さすがです！', 'o', 'hop'], cold: ['寒い', 'さむい/ぶるぶる', 'さむすぎる/あったかくしてね', 'b', 'shake'], hot: ['暑い', 'あつい/とける', 'あつすぎる/水分とってね', 'r', 'droop'], sleepy: ['眠い', 'ねむい/うとうと', 'ねむすぎる/まだねむい…', 'b', 'droop'], bye: ['手をふる', 'またね/ばいばい', 'またね！/気をつけてね', 'k', 'wave'], home: ['家', 'ただいま/帰宅', 'いま帰ったよ/家に着いたよ', 'r', 'hop'],
+  light: ['ひらめき', 'なるほど/わかった', 'なるほど！/そういうことか', 'o', 'hop'], floatie: ['うきわ', 'ぷかぷか/まったり', 'ゆらゆら…/のんびりしよ', 'b', 'wave'], fish: ['大物をかかげる', 'とれた/どや', 'つかまえた！/見て見て！', 'b', 'hop'], beans: ['節分の豆まき', '鬼は外/福は内', '鬼は外！/福は内！', 'r', 'shake'], choc: ['チョコ', 'チョコ/どうぞ', 'チョコどうぞ/ハッピーバレンタイン', 'r', 'hop'], welcome: ['むかえる', 'おかえり/ようこそ', 'おかえり！/待ってたよ', 'o', 'hop'], rain: ['雨と傘', '雨だ/かさ', '雨ふってる/傘わすれた…', 'b', 'droop'], music: ['ごきげん', 'るんるん/ご機嫌', 'いい気分！/たのしみだな', 'g', 'hop'],
+  no: ['だめ', 'だめ/ムリ', 'それはダメ/今日はムリかも', 'r', 'shake'], yes: ['手をあげる', 'はい/はーい', 'はい！/行きます！', 'g', 'hop'], peek: ['のぞく', 'じー/ちらっ', '見てるよ/返事まってる', 'k', 'none'], sakura: ['さくら', '春だ/さくら', '春ですね/お花見しよ', 'p', 'wave'], pass: ['合格', '合格/サクラサク', '合格したよ！/合格おめでとう', 'r', 'hop'], gift: ['おくりもの', 'あげる/贈り物', 'プレゼント！/気持ちです', 'r', 'hop'],
+  pc: ['パソコン', '作業中/仕事中', 'お仕事中です/いま作業中', 'k', 'none'], money: ['お金', '給料日/節約', '給料日だ！/今月きびしい', 'o', 'hop'], lift: ['筋トレ', '筋トレ/ふんっ', '筋トレ中！/追い込んでる', 'r', 'shake'], cheer: ['ペンライト', '推し/尊い', '推しが尊い/最高すぎる', 'p', 'hop'], beer: ['かんぱい', '乾杯/飲も', 'かんぱーい！/飲みに行こ', 'o', 'hop'], trip: ['旅行かばん', '旅行/出発', '行ってきます/旅行いこう！', 'g', 'hop'], game: ['ゲーム', 'やろう/勝った', 'ゲームしよ！/もう1回！', 'b', 'shake'], dogeza: ['土下座', 'すみません/ごめんて', '本当にごめん/申し訳ございません', 'b', 'droop'], lie: ['ごろ寝', 'だる…/無理', '今日はもうダメ/なにもしたくない', 'k', 'droop'], point: ['指さし', 'それな/これ', 'ほんとそれ！/そこ大事！', 'r', 'hop'], shy: ['てれる', '照れる/えへ', '照れちゃうな/ほめないで…', 'p', 'wave'],
+};
+const TEXTC = { r: '#c93f26', k: '#2b2724', g: '#4f7030', b: '#336a9c', o: '#b8720c', p: '#c8506a' };
+// 場面: [名前, 分類, 言葉「短い/長い@ポーズ」]。相手や場面に合わせた言葉を先に使い、足りない分はふだんの返事で埋める
+const SCENES = {}; for (const l of `d|ふだんの会話|日常|OK!/オッケー！@ok ありがと/ありがとう！@bow おつかれ/おつかれさま@tea ごめん/ごめんね@sorry おはよ/おはよう！@sun おやすみ/おやすみ〜@night それな/ほんとそれ@point 了解/りょうかい！@salute いいね/いいね！@clap またね/またね！@bye
+lazy|やる気ゼロ|日常|だる/だるい…@lie 無理/もうムリ@dogeza ねむ/ねむすぎる@sleepy 明日で/明日やる@night 帰りた/もう帰りたい@run しらん/しらんけど@think まあね/まあいっか@tea 既読/既読だけした@peek むり/今日は休業@bath やだ/やだやだ@no はぁ/ため息でる@cry 出たく/家から出たくない@home
+work|上司・取引先へ|仕事|承知/承知しました@salute 感謝/ありがとうございます@bow お疲れ/お疲れさまです@tea 失礼/失礼いたします@bye 確認/確認いたします@pc すみません/申し訳ございません@dogeza よろしく/よろしくお願いします@please 助かる/助かります！@clap 遅れ/少し遅れます@wait 了解/かしこまりました@ok 向かう/ただいま向かいます@run 完了/完了しました！@flag 早退/お先に失礼します@home 相談/ご相談があります@phone
+senpai|バイト先・先輩へ|仕事|はい/はいっ！@yes 了解/了解っす！@salute 行けます/シフト入れます！@ok 無理/その日ムリです…@sorry 遅刻/遅れます！すみません@run ありがと/助かりました！@bow お疲れ/お疲れさまでした！@tea 教えて/教えてください！@please さすが/さすが先輩！@clap 代わり/代わってもらえますか@phone 着いた/着きました！@flag 寝坊/寝坊しました…@dogeza ごち/ごちそうさまです！@meal
+kohai|後輩・部下へ|仕事|ナイス/ナイス！@clap 大丈夫/だいじょうぶだよ@tea 任せた/まかせたよ！@point 助かる/ほんと助かる！@bow 休んで/ちゃんと休んでね@night 相談/いつでも相談して@phone 無理/無理しないでね@flower お疲れ/今日もおつかれ！@beer いいね/その調子！@fight 見とく/見ておくね@pc
+keigo|ひとこと敬語|仕事|はい/はい。@yes 承知/承知です@salute 感謝/感謝です@bow お疲れ/お疲れ様です@tea 確認/確認します@think 失礼/失礼します@bye 可能/可能です@ok 不可/難しいです@no 少々/少々お待ちを@wait 恐縮/恐れ入ります@shy 是非/ぜひお願いします@please 良し/良いと思います@clap
+mama|お母さんから子へ|家族|ごはん/ごはんできたよ@meal 何時？/何時に帰る？@wait 起きて/もう起きなさい！@sun 気をつけ/気をつけてね@bye 傘は？/傘もった？@rain おかえり/おかえり！@welcome 買って/ついでに買ってきて@phone えらい/えらいね！@clap 返事/返事してー@peek あったか/あったかくしてね@cold 勉強/宿題おわった？@study だいすき/いつでも味方だよ@love 早く/早く寝なさい@night
+papa|お父さんから家族へ|家族|帰る/今から帰るよ@run 駅/駅についた@flag 遅い/今日は遅くなる@wait 迎え/迎えに行くよ@trip 了解/了解！父より@salute 飲み/飲み会です…@beer すまん/すまん、忘れた@dogeza おみやげ/おみやげ買ったぞ@gift 元気/元気にしてるか@phone 風呂/風呂わいてる？@bath ありがと/いつもありがとう@bow
+kid|子どもから親へ|家族|迎え/むかえに来て！@please 帰る/いまから帰る@run お腹/おなかすいた@meal 了解/わかったってば@salute 忘れた/忘れものした！@shock お金/おこづかいピンチ@money 着いた/ぶじ着いたよ@flag 遅い/ちょっと遅くなる@wait ありがと/いつもありがと@love 今日何/今日のごはん何？@think 元気/元気だよ！@yes 友だち/友だちとごはん@beer
+grand|祖父母と孫|家族|元気/元気にしてる？@phone 会いた/会いにいくね@run ありがと/ありがとうね@bow 写真/写真おくるね@peek 体/体に気をつけてね@flower おめでと/おめでとう！@cake たのしみ/楽しみにしてるよ@music だいすき/だいすき！@love おやすみ/ゆっくり休んでね@night 届いた/とどいたよ！@gift
+baby|子育て中|家族|寝た/やっと寝た…@night 起きた/もう起きた@sun ミルク/ミルクの時間@tea 泣いた/ギャン泣き中@cry かわい/うちの子天才@clap 交代/交代おねがい！@please 熱/熱でちゃった@hot 迎え/お迎え行ってくる@run 一息/やっとコーヒー@tea ねむい/寝不足です@sleepy 歩いた/あるいたよ！@yay
+couple|恋人へ|なかよし|すき/すきだよ@love 会いた/会いたいな@peek おはよ/おはよ、すき@sun おやすみ/夢で会お@night 電話/電話したい@phone ぎゅ/ぎゅーして@shy さみし/さみしい…@cry 楽しみ/デート楽しみ！@music ごめん/仲直りしよ？@sorry かわい/かわいすぎ@clap 帰り/もうすぐ着くね@run ずっと/ずっと一緒ね@flower むっ/やきもち中@angry
+friend|親友とのノリ|なかよし|それな/それな！@point 草/草はえる@laugh まじ/まじで？@shock やば/やばすぎ！@yay ひま/ひま？あそぼ@trip 行く/いくいく！@yes 遅い/おそい！@angry 天才/天才じゃん@clap 知らん/知らんけど@think 会お/はやく会お！@run 奢って/おごって〜@please 既読/既読つけたな？@peek 最高/最高かよ@cheer
+mamatomo|ママ友・ご近所|なかよし|ありがと/いつもありがとう@bow 了解/了解です！@salute 助かる/助かります〜@clap お世話/お世話になってます@please 行きます/参加します！@yes 欠席/欠席します@sorry 持ち物/持ち物なんだっけ@think お茶/お茶しましょ@tea また/またご一緒に@bye お大事/お大事にね@flower
+thanks|感謝を伝える|気持ち|感謝/感謝しかない@bow ありがと/ほんとにありがと@love 助かる/助かったよ！@clap うれしい/うれしすぎる@yay 感動/感動した…@cry お礼/お礼させて！@gift いつも/いつも支えてくれて@flower 最高/あなたが最高@cheer 神/神さまですか@shock 恩人/一生ついてく@salute
+sorry|あやまる・断る|気持ち|ごめん/ほんとごめん@dogeza 今日は/今日はムリかも@no また今度/また今度さそって@bye 反省/反省してます@sorry 忘れて/忘れてた！@shock 許して/ゆるして〜@please 遅れ/遅れてごめん@run 寝てた/寝てました…@sleepy 行けない/行けなくなった@cry 次は/次はぜったい！@fight
+cheer|はげます・応援|気持ち|がんば/がんばれ！@fight 大丈夫/だいじょうぶ！@ok 応援/応援してる！@cheer 休も/少し休も？@tea えらい/生きててえらい@clap 味方/味方だよ@love 聞くよ/話きくよ@phone いける/きみならいける@point 無理なく/無理しないで@flower よしよし/よしよし@shy 上出来/もう十分だよ@night
+care|体調・気づかい|気持ち|お大事/お大事に@flower 熱/熱がある…@hot 休む/今日は休みます@lie 薬/薬のんだ？@think 寝て/寝ててね@night 平気？/だいじょうぶ？@peek 治った/なおったよ！@yay 水分/水分とってね@tea 寒気/さむけがする@cold 病院/病院いってくる@run 心配/心配してるよ@phone
+exam|受験・勉強|がんばる|勉強/勉強してくる@study 合格/合格するぞ！@pass いける/ぜったい受かる@fight ねむい/ねむいけどやる@sleepy 休憩/10分だけ休憩@tea 過去問/過去問といてる@think 終わった/テスト終わった！@yay やばい/範囲やばい@shock 応援/応援してるよ@cheer 朝活/朝活なう@sun 自習/自習室いる@pc サクラ/サクラサケ@sakura お守り/お守りあげる@gift
+school|学校・部活|がんばる|遅刻/遅刻する！@run 宿題/宿題みせて@please 部活/部活いってくる@trip 勝った/試合勝った！@yay 負けた/くやしい…@cry テスト/テストむり@lie 先生/先生きた！@shock 帰ろ/一緒に帰ろ@bye 放課後/放課後ひま？@what ジャージ/ジャージ貸して@please 朝練/朝練つらい@sleepy 休み/明日やすみ！@ok
+gym|筋トレ・ダイエット|がんばる|筋トレ/筋トレしてくる@lift やせた/1キロやせた@yay 食べた/食べちゃった…@dogeza 走る/走ってきた！@run 追込/追い込み中@fight 明日/明日からやる@lie 筋肉/筋肉痛です@cry 風呂/サウナいこ@bath 水/プロテイン飲む@tea 我慢/夜食がまん@no
+money|お金・節約|がんばる|給料日/給料日きた！@money 金欠/お金がない@cry 節約/節約中です@study 買った/買っちゃった@gift ポチ/ポチった@pc 安い/安くない？@point 割り勘/割り勘でいい？@think 払った/送金したよ@salute 奢る/今日はおごる！@ok 副業/ひと稼ぎしてくる@run
+oshi|推し活|趣味|尊い/推しが尊い@cheer 無理/顔がよすぎて無理@lie 当選/チケット当たった@yay 落選/落選しました…@cry 供給/供給ありがとう@bow 泣いた/最高で泣いた@cry 布教/布教していい？@gift 現場/現場いってくる@trip 新曲/新曲きいた？@music 貯金/推しに使う貯金@money 沼/沼へようこそ@welcome 正装/ペンラ準備よし@salute 待機/配信待機中@pc
+game|ゲーム仲間|趣味|やろ/やろう！@game 勝ち/勝った！@yay 負け/負けた…@cry もう1回/もう1回だけ@please 落ちた/回線おちた@shock 今入る/いま入るね@run ナイス/ナイス！@clap 寝る/寝落ちします@sleepy 沼/沼ってる@lie 課金/課金しちゃった@money レア/レア出た！@fish 待機/ロビーで待つ@wait
+drink|飲み会・ごはん|趣味|乾杯/かんぱーい！@beer 飲も/飲みいこ！@run 何食べ/何食べたい？@think 予約/予約しといた@salute 二軒目/二軒目いく？@what 酔った/酔ってません@laugh 帰る/終電で帰る@run ごち/ごちそうさま！@meal 腹パン/おなかいっぱい@lie また/また飲もうね@bye 二日酔/二日酔いです@dogeza
+travel|旅行・おでかけ|趣味|出発/出発〜！@trip 着いた/着いたよ！@flag 楽しみ/楽しみすぎる@music 晴れ/晴れますように@sun 写真/写真おくるね@peek おみや/おみやげ買った@gift 迷った/迷子です@what 絶景/景色やばい@shock 温泉/温泉さいこう@bath 集合/集合何時？@wait 食べ/食べ歩き中@meal 帰る/もう帰りたくない@cry
+weather|天気の話|季節|雨/雨ふってきた@rain 晴れ/いい天気！@sun 寒い/さむすぎる@cold 暑い/あつすぎる@hot 傘/傘いるよ@rain 風/風つよい！@run 花粉/花粉つらい@cry 雪/雪だー！@cold 水分/水分とってね@tea 台風/気をつけてね@fight
+feb|節分・バレンタイン|季節|鬼は外/鬼は外！@beans 福は内/福は内！@beans 恵方巻/恵方巻たべた？@meal チョコ/チョコどうぞ！@choc 義理/義理じゃないよ@shy 本命/本命です@love ください/チョコください@please 友チョコ/友チョコ交換しよ@gift 寒い/まだまだ寒いね@cold 春近/もうすぐ春だね@sakura 受験/受験おうえん！@fight
+spring|卒業・入学・新生活|季節|卒業/卒業おめでとう@cake 入学/入学おめでとう@sakura 花見/お花見しよ！@sakura 新生活/新生活がんばる@fight 引越/引っ越しました@home よろしく/これからよろしく@please さみし/さみしくなるね@cry 花粉/花粉がひどい@hot 春/春がきた！@yay またね/また会おうね@bye 合格/合格しました！@pass
+summer|夏|季節|暑い/とけそう…@hot 海/海いこう！@floatie 夏休み/夏休みだー！@yay 花火/花火みよ！@what アイス/アイス食べたい@please 祭り/お祭りいこ@music 水分/水分補給してね@tea 冷房/冷房つけていい？@point 帰省/帰省するよ@trip 残暑/まだ暑いね@lie
+winter|秋冬・年末年始|季節|寒い/さむいね@cold 鍋/鍋しよ！@meal クリスマス/メリークリスマス@gift 良いお年/良いお年を@bye あけおめ/あけましておめでとう@sun ことよろ/今年もよろしく@bow こたつ/こたつから出ない@lie 雪/雪ふってる！@shock 紅葉/紅葉みにいこ@trip 焼き芋/焼き芋たべたい@please 大掃除/大掃除おわった@yay
+party|お祝い・誕生日|季節|おめ！/おめでとう！@cake 誕生日/お誕生日おめでとう@cake 祝/お祝いしよ！@beer プレゼント/プレゼントだよ@gift 出産/ご出産おめでとう@flower 結婚/ご結婚おめでとう@love やった/やったね！@yay 最高/最高の一年に！@cheer 乾杯/かんぱい！@beer ありがと/祝ってくれてありがと@bow
+kansai|関西弁|ことば|ほんま/ほんまに？@what おおきに/おおきに！@bow ええよ/ええよ！@ok なんで/なんでやねん@angry すまん/すまんなぁ@sorry あかん/それはあかん@no せやな/せやな@point おもろ/おもろすぎ@laugh 行こ/はよ行こ！@run 知らん/知らんけど@think まいど/まいど！@welcome ほな/ほなまた！@bye めっちゃ/めっちゃ好き@love しんど/しんどいわ@lie
+hokkaido|北海道弁|ことば|なまら/なまらいい！@yay したっけ/したっけね！@bye しばれる/しばれるね@cold いいべさ/いいべさ@ok そだね/そだねー@point わや/わやだわ@shock めんこい/めんこいね@love あずまし/あずましいわ@tea こわい/こわいわ…（つかれた）@lie なんも/なんもなんも@clap ゆるくない/ゆるくないね@cry 行くべ/いくべ！@run
+samurai|武士ことば|ことば|御意/御意！@salute かたじけ/かたじけない@bow 参る/いざ参る！@run 無念/無念…@cry 出陣/出陣じゃ！@fight 許せ/許してつかぁさい@dogeza 天晴/あっぱれ！@clap 腹が/腹が減っては@meal 何奴/何奴！@shock さらば/さらばじゃ@bye 眠い/ねむうござる@sleepy 好き/お慕い申す@love 承知/承知つかまつった@yes
+ojou|お嬢さまことば|ことば|ごきげん/ごきげんよう@bye よくて/よろしくてよ@ok 感謝/感謝いたしますわ@bow まあ/まあ！@shock 無理/無理ですわ@no お茶/お茶にしません？@tea 優勝/わたくしの勝ちですわ@yay 眠い/ねむいですわ…@sleepy 参り/参りますわ！@run 好き/お慕いしてますわ@shy 許し/お許しになって@sorry 素敵/すてきですわ@clap
+eng|ひとこと英語|ことば|OK!/OK!@ok Thx/Thank you!@bow Sorry/I'm sorry@sorry LOL/LOL@laugh Hi!/Hello!@bye Yes!/Yes!@yes No/No way!@no Love/Love you@love Wow/Wow!@shock Nice/Nice!@clap GN/Good night@night GM/Good morning@sun Yay/Yay!@yay Pls/Please!@please Go!/Let's go!@run
+mute|言葉なし（絵だけ）|ことば|`.split('\n')) { const [k, n, c, w] = l.split('|'); SCENES[k] = [n, c, w ? w.split(' ').map(x => { const [t, p] = x.split('@'), [s, lg] = t.split('/'); return { s, l: (lg || s).replace(/_/g, ' '), p: POSES[p] ? p : 'lie' }; }) : []]; }
+SCENES.eng[2] = [['OK!', 'OK!', 'ok'], ['Thx', 'Thank you!', 'bow'], ['Sorry', "I'm sorry", 'sorry'], ['LOL', 'LOL', 'laugh'], ['Hi!', 'Hello!', 'bye'], ['Yes!', 'Yes!', 'yes'], ['No', 'No way!', 'no'], ['Love', 'Love you', 'love'], ['Wow', 'Wow!', 'shock'], ['Nice', 'Nice!', 'clap'], ['GN', 'Good night', 'night'], ['GM', 'Good morning', 'sun'], ['Yay', 'Yay!', 'yay'], ['Pls', 'Please!', 'please'], ['Go!', "Let's go!", 'run'], ['Hmm', 'Hmm...', 'think'], ['Wait', 'Wait!', 'wait'], ['BRB', 'Be right back', 'home'], ['Zzz', 'So sleepy', 'sleepy'], ['Hug', 'Big hug', 'shy'], ['Cheers', 'Cheers!', 'beer'], ['HBD', 'Happy birthday', 'cake'], ['Cry', "I'm crying", 'cry'], ['Grr', 'Grrr!', 'angry'], ['Done', 'All done!', 'flag'], ['Luck', 'Good luck!', 'fight'], ['TEA', 'Tea time', 'tea'], ['Yum', 'Yummy!', 'meal'], ['Same', 'Same here', 'point'], ['Idea', 'Got it!', 'light'], ['Gift', 'For you', 'gift'], ['Work', 'Working', 'pc'], ['Study', 'Studying', 'study'], ['Bath', 'Bath time', 'bath'], ['Call', 'Call me', 'phone'], ['Rain', 'Rainy day', 'rain'], ['Cold', 'So cold', 'cold'], ['Hot', 'So hot', 'hot'], ['Game', 'Game on!', 'game'], ['Peek', 'I see you', 'peek']].map(([s, l, p]) => ({ s, l, p }));
+
+// 人気の言葉: LINE公式の言葉見本と「よく使われる表現」のまとめを先頭に、毎日の返事で使う順。毎朝の分析が settings/words に新しい順番を書けば、そちらを使う
+let POPULAR = `了解/了解です！@salute OK/OK！@ok ありがとう/ありがとう！@bow おつかれ/おつかれさま！@tea よろしく/よろしくお願いします@please いいね/いいね！@clap ごめん/ごめんね@sorry おはよう/おはよう@sun おやすみ/おやすみ@night 好き/好き@love お願い/お願い！@please ははは/ははは@laugh がんばれ/頑張って！@fight 悲しい/悲しい…@cry 承知/承知しました@salute こんにちは/こんにちは@bye うれしい/うれしい！@yay びっくり/びっくり！@shock すごい/すごい！@clap おめでとう/おめでとう！@cake はい/はい！@yes 待って/ちょっと待って@wait 今行く/今から行くね@run 帰ります/もうすぐ帰ります@home 着いた/着いたよ@flag いま何/いま何してる？@what お大事に/お大事にね@flower ゆっくり/ゆっくり休んでね@night なるほど/なるほど@light だいじょうぶ/大丈夫だよ@ok えへ/ちょっと照れる@shy うーん/うーん…@think まじ？/まじで？@shock 助かる/助かります！@bow 確認中/確認します@pc たのしみ/楽しみ！@music いただきます/いただきます@meal おかえり/おかえり@welcome ただいま/ただいま@home またね/またね@bye 行ってきます/行ってきます@trip わかった/わかった！@yes それな/それな@point 無理/ちょっと無理かも@no だるい/だるい…@lie 眠い/眠い…@sleepy おなかすいた/おなかすいた@meal ありがと/いつもありがとう@love すみません/すみません！@dogeza 感謝/感謝です@bow 笑/笑った@laugh 最高/最高！@yay むっ/むっ…@angry お風呂/お風呂入ってくる@bath 電話/電話していい？@phone 遅れる/少し遅れます@wait 見てる/見てるよ@peek いいよ/いいよ！@ok どうぞ/どうぞどうぞ@gift ひと休み/ひと休み@tea 寒い/寒すぎる@cold 乾杯/乾杯！@beer お先/お先に失礼します@bye さすが/さすがです！@clap 応援/応援してるよ@cheer`.split(' ').map(x => { const [t, p] = x.split('@'), [s, l] = t.split('/'); return { s, l, p }; });
+const setPopular = a => { const ok = (Array.isArray(a) ? a : []).filter(x => x && typeof x.s === 'string' && typeof x.l === 'string' && POSES[x.p]); if (ok.length >= 30) POPULAR = ok; };
+const pickOne = a => a[Math.floor(Math.random() * a.length)], shuffle = a => a.map(x => [Math.random(), x]).sort((p, r) => p[0] - r[0]).map(x => x[1]);
+const long = kind => KIND[kind].max > 4;
+let libSrc; async function lib() { return libSrc ??= window.SRC?.lib ?? await (await fetch('lib.js')).text(); }
+function item(pose, kind, word, color) { const p = POSES[pose] || POSES.ok; return { pose: POSES[pose] ? pose : 'ok', word: word ?? pickOne(p[long(kind) ? 2 : 1].split('/')), color: color || TEXTC[p[3]], move: p[4], code: `return POSE.${POSES[pose] ? pose : 'ok'}(t);` }; }
+// 言葉とポーズを必要な数だけそろえる。first: 優先して入れる言葉 [{word,pose}]
+function makeItems(kind, count, scene, first = []) {
+  const lg = long(kind), out = [], words = new Set(), poses = {}, lim = lg ? 14 : 6;
+  if (scene === 'mute') return shuffle(Object.keys(POSES)).slice(0, count).map(p => item(p, kind, ''));
+  const add = (w, p) => { w = String(w || '').trim(); const bare = w.replace(/[！!。…、]+$/, ''); if (!w || words.has(bare) || [...w].length > lim || out.length >= count) return false; words.add(bare); const n = poses[p] = (poses[p] || 0) + 1; const it = item(p, kind, w); if (n % 2 === 0) it.code = `return '<g transform="scale(-1 1)">' + POSE.${it.pose}((t + .4) % 1) + '</g>';`; out.push(it); return true; };
+  const run = (a, max) => { let n = 0; for (const x of a) if (n < max && add(lg ? x.l : x.s, x.p)) n++; }, sc = SCENES[scene]?.[2] || [], talk = SCENES[scene]?.[1] === 'ことば';
+  for (const f of first) add(f.word, POSES[f.pose] ? f.pose : 'ok');
+  if (scene === 'eng') { run(sc, count); return out; }
+  // 方言などは言葉そのものが売りなので先に。ほかは人気の言葉を多めに、そのキャラや場面だけの言葉は3割まで
+  if (talk) run(sc, 99); run(POPULAR, Math.ceil(count * .62)); run(sc, Math.floor(count * .3)); run(POPULAR, 99); run(sc, 99);
+  for (const k of [0, 1]) for (const p of shuffle(Object.keys(POSES))) add(POSES[p][lg ? 2 : 1].split('/')[k], p);
+  return out;
+}
+// 売り場で最初に見える8個に、気持ちがはっきり伝わる絵を並べる
+const STRONG = ['salute', 'bow', 'ok', 'tea', 'love', 'sorry', 'laugh', 'yay', 'clap', 'cry', 'please', 'night', 'shock'];
+function order(items) { const a = items.filter(x => STRONG.includes(x.pose)), head = [], used = new Set(); for (const x of a) if (head.length < 8 && !used.has(x.pose)) { used.add(x.pose); head.push(x); } return [...head, ...items.filter(x => !head.includes(x))]; }
+const ownName = (d, chars) => chars.find(c => c.id === d.sp)?.name;
+function build(d, { kind, count, chars = [], first = [], title } = {}) { // 企画1つから、描ける状態のセットを作る
+  const my = chars.find(c => c.id === d.sp), N = d.photos ? [d.name || '写真', 'Original Photo'] : my ? [my.name, my.en || 'Original Character'] : SPECIES[d.sp] || SPECIES.otter, st = STYLES[d.st] ? d.st : 'brush', Y = STYLES[st], K = KIND[kind], lg = long(kind), sc = SCENES[d.scene] ? d.scene : 'd', nm = lg ? 'スタンプ' : '絵文字';
+  if (K.counts.every(n => n !== count)) count = K.counts.filter(n => n <= count).pop() || K.counts[0];
+  const cut = (t, n) => { let o = ''; for (const c of String(t || '').replace(/\p{Extended_Pictographic}|\uFE0F/gu, '')) { if (width(o + c) > n) break; o += c; } return o.trim(); };
+  const scn = SCENES[sc][0], md = { cool: 'クールな', sleepy: 'ねむそうな', fire: '熱血', kira: 'きらきら', poker: '無表情の', shy: 'てれやな', imp: 'いたずら' }[d.mood] || '';
+  const fit = (...a) => a.find(x => [...x].reduce((n, c) => n + (c.charCodeAt(0) < 256 ? 1 : 2), 0) <= 40) || cut(a.at(-1), 40), av = K.anim ? '動く！' : '', tJa = cut(title || d.title, 40) || fit(`${av}${md}${N[0]}の${scn}${nm}`, `${av}${N[0]}の${scn}${nm}`, `${av}${N[0]}の${scn}`, `${av}${N[0]}${nm}`, `${av}${N[0]}`), own = (d.words || []).slice(0, Math.floor(count * .25)), items = order(makeItems(kind, count, sc, [...first, ...own])), h = d.h === 0 ? 0 : d.h || 1 + Math.floor(Math.random() * 9998), rn = k => (Math.sin(h * 3.1 + k * 7.7) * 9999 % 1 + 1) % 1, fnt = h && FONTS[st] ? FONTS[st][Math.floor(rn(1) * FONTS[st].length)] : Y[2], ink = INKS[Math.floor(rn(2) * INKS.length)];
+  if (h) items.forEach((x, i) => { x.h = h + i; x.color = ['r', 'p', 'o'].includes(POSES[x.pose]?.[3]) ? ink[1] : ink[0]; x.lay = ['lift', 'fish', 'sun', 'rain', 'home', 'light', 'night', 'hot', 'cheer'].includes(x.pose) ? 0 : [0, 0, 1, 0, 2, 1][Math.floor(rn(i + 5) * 6)]; });
+  if (d.photos) items.forEach((x, i) => x.ph = i % d.photos.length);
+  return { id: Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), created: Date.now(), gen: 2, kind, scene: sc, sp: d.sp, st, cfg: { sp: my ? 'custom' : SPECIES[d.sp] ? d.sp : 'otter', st, v: (d.v | 0) % 3, mood: MOODS[d.mood] ? d.mood || '' : '', acc: ACCS[d.acc] ? d.acc || '' : '', flip: d.flip ? 1 : 0, h, ...(my ? { custom: my.spec } : {}) }, extra: my?.extra || '', ...(d.photos ? { photos: d.photos } : {}), character: N[0], style: Y[0], font: fnt,
+    reason: d.reason || (d.photos ? `取り込んだ写真や絵を、${scn}で使う言葉と組み合わせました。` : `${scn}で使う言葉を中心に、${N[0]}を${Y[0]}で描きました。`), title_ja: tJa, title_en: cut(d.title_en, 40) || (d.photos ? `Original ${lg ? 'Stickers' : 'Emoji'} ${new Date().getMonth() + 1}${new Date().getDate()}` : '') || cut(`${K.anim ? 'Moving ' : ''}${Y[1]} ${N[1]} ${lg ? 'Stickers' : 'Emoji'}`, 40),
+    desc_ja: cut(d.desc_ja, 160) || (d.photos ? cut(`オリジナルの${N[0]}を使った${nm}です。${scn}で使いやすい言葉をそろえました。`, 160) : '') || cut(`${Y[0]}で描いた${md}${N[0]}の${nm}です。${scn}にぴったりの言葉をそろえました。`, 160), desc_en: cut(d.desc_en, 160) || (d.photos ? 'Original stickers with handy words for everyday chat.' : '') || cut(`${N[1]} ${lg ? 'stickers' : 'emoji'} in a ${Y[1].toLowerCase()} style. Handy for everyday greetings and replies.`, 160), copyright: 'Yurushibu Studio', items };
+}
+async function charaCode(s, it) { if (s.gen !== 2) return s.chara; let cfg = s.cfg; if (s.photos?.length) { const p = s.photos[(it?.ph | 0) % s.photos.length]; cfg = { ...cfg, h: cfg.h || 0, photo: { src: await photoSrc(p), w: p.w, h: p.h } }; } return `const CFG=${JSON.stringify(cfg)};\n${s.extra ? `function EXTRA(K){${s.extra}\n}\n` : ''}${await lib()}`; }
+
+// ---- 人気の題名を数える ----
+function analyse(text) { const t = String(text || '').split('\n').map(x => x.trim()).filter(x => x && !/^【.*の人気.*】$/.test(x)), hit = r => t.filter(x => r.test(x)).length;
+  return { n: t.length, anim: hit(/動く|動き|うごく|飛び出す|おどる|animat|moving|moves/i), sp: Object.fromEntries(Object.entries(SPECIES).map(([k, v]) => [k, hit(v[2])])), season: hit(/クリスマス|christmas|x'mas|正月|年賀|new year|年始|あけおめ|未年/i), keigo: hit(/敬語|大人|丁寧/), simple: hit(/シンプル|使いやすい|simple/i) }; }
+// 自動分析が届いていない日のための仮の9案。混み具合・過去作・好みで点をつけて選ぶ
+function localNine({ rank, past = '', sets = [], taste = {}, days = [], trend = null }) {
+  const A = analyse(rank), sold = {}, seen = new Set(days.slice(0, 5).flatMap(d => (d.designs || []).map(x => x.sp))), m = new Date().getMonth() + 1; for (const s of sets) sold[s.sp] = (sold[s.sp] || 0) + (+s.sold || 0) - (s.status === '却下' ? 3 : 0);
+  const sc = Object.keys(SPECIES).map(k => { const n = A.sp[k]; const t = trend?.sp[k], w = !t || ['bear', 'shark', 'boar', 'bee', 'croc'].includes(k) ? 0 : Math.max(-1.5, Math.min(3, Math.log2(t.r) * 3)) + Math.max(-.5, Math.min(1.2, Math.log10(t.v + 1) - 2)); return [k, w + Math.random() * (trend ? 1.8 : 3) + (n === 1 || n === 2 ? 1.2 : n > 3 ? -2 : 0) - (past.includes(SPECIES[k][0]) ? 2.5 : 0) - (seen.has(k) ? 3 : 0) + Math.max(-4, Math.min(4, sold[k] || 0)) + Math.min(2, (taste['sp_' + k] || 0) * .5), n]; }).sort((a, b) => b[1] - a[1]);
+  const cats = {}, chosen = []; for (const x of sc) { const c = SPECIES[x[0]][3]; if ((cats[c] || 0) < 2 && chosen.length < 9) { cats[c] = (cats[c] || 0) + 1; chosen.push(x); } }
+  const seas = { 11: 'winter', 12: 'feb', 1: 'feb', 2: 'spring', 3: 'spring', 4: 'd', 5: 'summer', 6: 'summer', 7: 'summer', 8: 'weather', 9: 'winter', 10: 'winter' }[m], scs = [...new Set([...(trend?.scenes || []), seas, ...shuffle(Object.keys(SCENES).filter(k => !['mute', 'winter', 'feb', 'spring', 'summer', 'd'].includes(k)))])], sts = shuffle(Object.keys(STYLES)).sort((a, b) => (taste['st_' + b] || 0) - (taste['st_' + a] || 0));
+  return chosen.map(([k, , n], i) => { const mood = pickOne(Object.keys(MOODS)), acc = Math.random() < .5 ? pickOne(Object.keys(ACCS)) : '', scene = scs[i], md = { cool: 'クールな', sleepy: 'ねむそうな', fire: '熱血', kira: 'きらきら', poker: '無表情の', shy: 'てれやな', imp: 'いたずら' }[mood] || ''; return { sp: k, st: sts[i], v: i % 3, mood, acc, scene, title: `${md}${SPECIES[k][0]}の${SCENES[scene][0]}`, reason: trend?.sp[k] ? `Wikipediaの「${trend.sp[k].art}」は1日平均${trend.sp[k].v}回、前の4週間の${trend.sp[k].r.toFixed(1)}倍。「${SCENES[scene][0]}」に絞りました。` : !A.n ? `${SPECIES[k][0]}を「${SCENES[scene][0]}」に絞った案です。` : `題名${A.n}作のうち${SPECIES[k][0]}は${n}作。${n ? '需要があり、まだ少ない題材' : 'まだ見当たらない題材'}を、「${SCENES[scene][0]}」に絞りました。` }; });
+}
+
+// ---- 絵がないまま残った古いセットを仕上げる ----
+const MATCH = [['night', /おやすみ/], ['sun', /おはよ/], ['bow', /ありがと|感謝/], ['sorry', /ごめん|すま|申し訳/], ['salute', /りょうかい|了解/], ['tea', /おつかれ/], ['wait', /まって|待って/], ['what', /どこ|なに|？/], ['run', /すいすい|行く|いそ|むかって/], ['home', /ただいま/], ['welcome', /おかえり/], ['ok', /いいね|OK/i], ['please', /おねがい|お願い/], ['clap', /たすかる|すごい/], ['yes', /だいじょうぶ|はい/], ['light', /わかった|なるほど/], ['fight', /まかせ|がんば/], ['music', /たのしみ|るん/], ['cake', /おめでとう/], ['no', /だめ|ムリ/], ['yay', /うれしい|やった/], ['sleepy', /ねむ/], ['flag', /ついた/], ['peek', /みた|見て/], ['bye', /またね|ばい/], ['meal', /いただき|ごはん/], ['floatie', /ぷかぷか/], ['fish', /魚/], ['beans', /鬼|福は/], ['choc', /チョコ/], ['bath', /ぬくぬく|ふろ|風呂/], ['lie', /ゼロ|だる/], ['shy', /ほめて|手つな/], ['dogeza', /おくれ|遅れ/], ['laugh', /ごちそう/], ['trip', /ゆらゆら/], ['cold', /さむ|寒/], ['hot', /あつ|暑/], ['love', /好き|すき/], ['cry', /泣|かなし/], ['lift', /コツコツ/]];
+function finish(s) { const sp = Object.keys(SPECIES).find(k => SPECIES[k][2].test(s.character + s.title_ja + s.title_en)) || 'otter', st = Object.keys(STYLES).find(k => s.style.includes(STYLES[k][0])) || 'brush', used = {}, got = s.items.map(it => { const p = MATCH.find(([k, r]) => r.test(it.word) && !used[k])?.[0]; if (p) used[p] = 1; return p; });
+  Object.assign(s, { gen: 2, sp, st, cfg: { sp, st, v: 0, mood: '', acc: '', flip: 0 }, extra: '', style: STYLES[st][0], font: STYLES[st][2] });
+  s.items = s.items.map((it, i) => { let p = got[i]; if (!p) { p = ['gift', 'pass', 'flower', 'love', 'sakura', 'point', ...Object.keys(POSES)].find(k => !used[k]) || 'ok'; used[p] = 1; } return item(p, s.kind, it.word, it.color); }); return s; }
+
+// 文字だけから近いものを選ぶ(Claudeを使わない)
+function parseWish(t) { const hit = (o, f) => Object.keys(o).filter(k => k && f(o[k], k)); t = String(t); const sp = hit(SPECIES, v => v[2].test(t)).sort((a, b) => SPECIES[b][0].length - SPECIES[a][0].length)[0], st = hit(STYLES, v => t.includes(v[0]))[0] || [['brush', /筆|和風|渋/], ['water', /水彩|淡い|やさし/], ['pixel', /ドット|ゲーム風/], ['doodle', /ラフ|落書き|らくがき|ゆる/], ['wood', /版画|浮世絵/], ['crayon', /クレヨン|絵本/], ['mono', /白黒|モノクロ|漫画|まんが/], ['pop', /アメコミ|ポップ|派手/], ['pastel', /パステル|かわいい/], ['flat', /シンプル/], ['pencil', /鉛筆|えんぴつ/]].find(([, r]) => r.test(t))?.[0];
+  const scene = [['work', /上司|取引先|仕事|ビジネス/], ['senpai', /先輩|バイト/], ['kohai', /後輩|部下/], ['keigo', /敬語/], ['mama', /母|お母さん|ママから/], ['papa', /父|お父さん|パパ/], ['couple', /恋人|彼氏|彼女|カップル/], ['oshi', /推し/], ['exam', /受験|勉強|合格/], ['school', /学校|部活/], ['gym', /筋トレ|ダイエット|ジム/], ['game', /ゲーム/], ['drink', /飲み会|居酒屋/], ['travel', /旅行/], ['kansai', /関西|大阪/], ['hokkaido', /北海道/], ['samurai', /武士|侍|サムライ/], ['ojou', /お嬢/], ['eng', /英語/], ['feb', /節分|バレンタイン/], ['spring', /卒業|入学|春/], ['summer', /夏/], ['winter', /冬|年末|正月|クリスマス/], ['party', /誕生日|お祝い/], ['lazy', /だる|やる気/], ['care', /体調|お大事/], ['cheer', /応援|はげま/], ['friend', /友だち|友達|親友/], ['baby', /子育て|赤ちゃん/], ['money', /節約|お金/], ['thanks', /感謝/], ['sorry', /謝|断/]].find(([, r]) => r.test(t))?.[0], mood = [['cool', /クール|ジト目|冷/], ['sleepy', /眠|ねむ/], ['fire', /熱血|やる気/], ['poker', /無表情|真顔|シュール/], ['shy', /照れ|恥/], ['imp', /いたずら|生意気/]].find(([, r]) => r.test(t))?.[0] || '', acc = hit(ACCS, v => t.includes(v))[0] || [['glasses', /めがね|メガネ|眼鏡/], ['shades', /グラサン/], ['phones', /ヘッドフォン/], ['tie', /スーツ|会社員|サラリーマン/], ['cap', /帽子/]].find(([, r]) => r.test(t))?.[0] || '';
+  return { sp, st, scene, mood, acc }; }

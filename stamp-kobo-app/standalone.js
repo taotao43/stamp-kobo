@@ -1,0 +1,14 @@
+// ダウンロード版の土台。作品はこの端末の中(IndexedDB)に保存し、Claudeは呼び出さない
+window.SHIM = (() => {
+  const open = new Promise((ok, ng) => { const r = indexedDB.open('stamp-kobo', 1); r.onupgradeneeded = () => r.result.createObjectStore('d'); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); });
+  const tx = async (mode, f) => { const d = await open; return new Promise((ok, ng) => { const t = d.transaction('d', mode), q = f(t.objectStore('d')); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => ng(t.error); }); };
+  const db = { doc: p => ({ get: async () => { const v = await tx('readonly', s => s.get(p)); return { exists: v !== undefined, data: () => v }; }, set: d => tx('readwrite', s => s.put(d, p)), delete: () => tx('readwrite', s => s.delete(p)) }), collection: c => ({ get: async () => { const g = IDBKeyRange.bound(c + '/', c + '/\uffff'), [k, v] = await Promise.all([tx('readonly', s => s.getAllKeys(g)), tx('readonly', s => s.getAll(g))]); return { docs: k.map((id, i) => ({ id: id.slice(c.length + 1), data: () => v[i] })).filter(x => !x.id.includes('/')) }; } }) };
+  navigator.storage?.persist?.().catch(() => {});
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const link = (b, n) => { const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+  // iPhoneとiPadは、押した直後でないと共有画面を開けないので、保存ボタンを1回はさむ
+  const sheet = f => new Promise(done => { const w = document.createElement('dialog'); w.className = 'save'; w.innerHTML = '<p></p><div class="row"><button>やめる</button><button class="go" style="flex:1">保存する</button></div>'; w.firstChild.textContent = f.type.startsWith('image/') ? '次の画面で「画像を保存」を選ぶと、写真に入ります。' : `「${f.name}」を保存します。次の画面で「"ファイル"に保存」を選んでください。`; const [no, yes] = w.querySelectorAll('button'), end = v => { w.close(); w.remove(); done(v); }; no.onclick = () => end({ status: 'cancelled' }); w.oncancel = () => end({ status: 'cancelled' }); yes.onclick = async () => { try { await navigator.share({ files: [f] }); end({ status: 'saved' }); } catch (e) { if (e.name === 'AbortError') return; link(f, f.name); end({ status: 'saved' }); } }; document.body.append(w); w.showModal(); });
+  const save = async ({ filename, data }) => { const f = new File([data], filename, { type: data.type || (filename.endsWith('.png') ? 'image/png' : filename.endsWith('.json') ? 'application/json' : 'application/zip') }); if (ios && navigator.canShare?.({ files: [f] })) return sheet(f); link(f, filename); return { status: 'saved' }; };
+  return { db, downloads: { save } };
+})();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
