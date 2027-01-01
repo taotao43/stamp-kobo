@@ -6,7 +6,7 @@ const FIXG = ['b', 'e', 'fold', 'f', 'eye', 'brow', 'k', 'c', 'pr'];
 const growOf = (chars, id) => chars.find(c => c.id === id && c.fx);
 const fixOf = (d, keepAcc, keepWear) => { const g = d.g || {}, o = {}; for (const k of FIXG) o[k] = g[k] ?? null; if (keepAcc) o.a = g.a; if (keepWear) { o.wear = g.wear || ''; o.w = g.w; } return o; };
 // 案を作るときの指定。d.fx があると、その部分だけ固定になる
-const castD = (c, o = {}) => ({ sp: c.id, st: c.st, v: c.v | 0, mood: c.mood || '', h: c.h, fx: c.fx, ...(c.acc ? { acc: c.acc } : {}), ...(c.wear ? { acc: c.acc || '' } : {}), ...o });
+const castD = (c, o = {}) => ({ sp: c.id, st: c.st, v: c.v | 0, mood: c.mood || '', h: c.h, q: c.q || 0, fx: c.fx, ...(c.acc ? { acc: c.acc } : {}), ...(c.wear ? { acc: c.acc || '' } : {}), ...o });
 // 語尾を付ける。「了解！」→「了解にゃ！」。長くなりすぎる言葉と、聞き返す言葉には付けない
 const ENDS = ['にゃ', 'だよ', 'です', 'ぴょん', 'わん', 'なのだ', 'っす', 'だぜ', 'でし', 'もん'];
 function speak(word, end, lim = 14) { const m = String(word || '').match(/^(.*?)([！!。…〜、]*)$/u); if (!end || !m || !m[1] || /[？?]$|笑$/.test(word)) return word; let b = m[1]; if (b.endsWith(end)) return word;
